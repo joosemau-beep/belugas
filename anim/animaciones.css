@@ -1,0 +1,3 @@
+/* Animaciones de Belugas: el lienzo transparente que va encima de la caja del campo. La caja necesita position: relative
+   (la .c3 de campo.css ya la trae). No recibe toques: el campo de abajo se sigue pudiendo arrastrar. */
+.ba-capa { position: absolute; pointer-events: none; z-index: 3; }
