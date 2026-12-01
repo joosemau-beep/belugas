@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cómo fue el partido · Belugas</title>
+<!-- Las series del partido como línea de tiempo (prototipo, ronda 4), con el estilo de la tarjeta «Anotaciones» de la app:
+     la línea al centro, lo de Belugas a la izquierda con la foto, lo del rival a la derecha con su logo y el marcador en cada paso.
+     Tocar una serie abre sus jugadas, y de ahí se ve en el campo (resumen.html?s=N). Datos: los partidos de ejemplo del repo. -->
+<style>
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 900; font-display: swap; src: url(archivos/fuentes/barlowcondensed-900.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(archivos/fuentes/inter-var.woff2) format('woff2'); }
+:root {
+  --ink: #0b1b33; --azul: #1d4f8f; --mut: rgba(11,27,51,.72); --tenue: rgba(11,27,51,.62); --mal: #b42318; --rc: #c5353e; --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --fondo: radial-gradient(45% 45% at 0% 0%, rgba(237,245,252,.5) 0%, rgba(237,245,252,.33) 40%, rgba(237,245,252,.05) 80%, rgba(237,245,252,0) 100%),
+    conic-gradient(from 190deg at 0% 0%, #edf4fc 5%, #f0f6fd 19%, #f1f7fd 33%, #eff5fd 48%, #eaf3fc 67%, #ecf4fc 86%, #edf4fc 95%), #fbfdff;
+  --card: radial-gradient(120% 60% at 20% 0%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,0) 38%), rgba(255,253,247,0);
+  --sombra: inset 0 1px 0 rgba(255,255,255,.43), 0 10px 26px rgba(18,32,50,.091), 0 2px 5px rgba(18,32,50,.049);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 16px/1.3 Inter, -apple-system, system-ui, sans-serif; color: var(--ink); background: #ecf4fc; -webkit-font-smoothing: antialiased; }
+:where(button, select) { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; appearance: none; -webkit-appearance: none; }
+a { color: inherit; text-decoration: none; }
+.tel { max-width: 520px; min-height: 100dvh; margin: 0 auto; padding: 14px 10px 40px; background: var(--fondo); }
+.num { font-variant-numeric: tabular-nums; }
+.cab { margin: 0 6px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; }
+.cab a { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(11,27,51,.06); }
+.cab a svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cab h1 { margin: 0; font: 800 21px/1.2 Inter; white-space: nowrap; }
+.cab select { height: 40px; padding: 0 30px 0 14px; border-radius: 999px; font: 700 13.5px/1 Inter; max-width: 190px; text-overflow: ellipsis; background: rgba(11,27,51,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%237a8597' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center / 12px; }
+h2 { margin: 22px 10px 10px; font: 800 20px/1.2 Inter; }
+.card { position: relative; padding: 16px 4px 14px; border-radius: 34px; background: var(--card); border: .5px solid rgba(255,255,255,.25); box-shadow: var(--sombra); -webkit-backdrop-filter: blur(40px) saturate(105%); backdrop-filter: blur(40px) saturate(105%); }
+/* la línea de tiempo */
+.linea { position: relative; display: grid; gap: 6px; }
+.linea::before { content: ''; position: absolute; left: 50%; top: 28px; bottom: 6px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(11,27,51,.13); }
+.serie { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 6px; width: 100%; min-height: 56px; padding: 4px 0; text-align: left; }
+.serie .lado { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.serie .lado.nos { justify-content: flex-end; text-align: right; }
+.serie .txt { min-width: 0; }
+.serie b { display: block; font: 800 12.5px/1.2 Inter; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.serie small { display: block; margin-top: 2px; font: 500 11.5px/1.2 Inter; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.serie .bien b { color: var(--azul); } .serie .malo b { color: var(--mal); }
+.serie .gris b { font-weight: 700; color: var(--mut); }
+.cara { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: #0b1b33; }
+.cara img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.logo { flex: none; width: 28px; height: 28px; object-fit: contain; }
+/* el marcador en cada paso: oscuro si anotó Belugas, claro si anotó el rival, chico y tenue si no se movió */
+.marc { position: relative; min-width: 58px; height: 38px; padding: 0 7px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; font: italic 900 21px/1 var(--disp); white-space: nowrap; background: linear-gradient(160deg, #2a66b3, #1d4f8f 55%, #163f75); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 10px rgba(29,79,143,.22); }
+.marc i { font-style: italic; opacity: .6; }
+.marc:not(.igual) { padding-bottom: 2.3px; }   /* 069: centrado por la caja de los glifos (quedaba 1.15 px abajo); y la línea arranca a media pastilla de la primera serie (top: 28px) */
+.marc.rival { background: linear-gradient(160deg, color-mix(in oklab, var(--rc) 88%, #fff), var(--rc) 55%, color-mix(in oklab, var(--rc) 84%, #000)); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 10px color-mix(in oklab, var(--rc) 22%, transparent); }
+.marc.igual { min-width: 50px; height: 28px; border-radius: 999px; font: 700 12.5px/1 Inter; font-style: normal; background: #eef2f8; color: var(--tenue); box-shadow: inset 0 0 0 1px rgba(11,27,51,.08); }
+.serie[aria-expanded="true"] .marc { box-shadow: 0 0 0 3px rgba(29,79,143,.25); }
+/* las jugadas de la serie abierta */
+.jugadas { position: relative; margin: 2px 6px 8px; padding: 6px 14px 10px; border-radius: 22px; background: rgba(255,255,255,.72); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 6px 14px rgba(18,32,50,.07); }
+.jugadas ol { margin: 0; padding: 0; list-style: none; }
+.jugadas li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid rgba(11,27,51,.08); font: 500 13.5px/1.25 Inter; }
+.jugadas li i { font: 700 12px/1 Inter; font-style: normal; color: var(--tenue); }
+.jugadas li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jugadas li em { font: italic 900 17px/1 var(--disp); white-space: nowrap; } .jugadas li em.menos { color: var(--mal); }
+.jugadas a { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; margin-top: 10px; border-radius: 999px; background: linear-gradient(180deg, #fff, rgba(255,255,255,.7)); color: var(--ink); box-shadow: inset 0 1px 0 #fff, 0 6px 14px rgba(18,32,50,.1), 0 1px 3px rgba(18,32,50,.08); font: 700 14px/1 Inter; white-space: nowrap; }   /* claro (Iker, 25-nov: nada de botones oscuros) */
+.jugadas a svg { width: 14px; height: 14px; fill: currentColor; }
+.medio { position: relative; justify-self: center; margin: 6px 0; padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,27,51,.14); font: 700 12px/1 Inter; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); white-space: nowrap; }
+.final { position: relative; justify-self: center; margin-top: 8px; padding: 10px 18px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,27,51,.14); font: 800 14px/1 Inter; white-space: nowrap; }
+.nota { margin: 14px 6px 0; font: 500 12px/1.35 Inter; color: var(--tenue); text-align: center; white-space: nowrap; }
+@media (max-width: 350px) { .serie b { font-size: 11px; } .serie small { font-size: 10.5px; } .cara { width: 24px; height: 24px; } .logo { width: 22px; height: 22px; } .marc { min-width: 54px; font-size: 19px; padding: 0 5px; } .cab h1 { font-size: 18px; } .cab select { max-width: 150px; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
+[hidden] { display: none !important; }
+@media (max-width: 350px) { .card { padding-left: 3px; padding-right: 3px; } .serie { column-gap: 4px; } .serie .lado { gap: 4px; } .marc { min-width: 48px; padding: 0 4px; } .marc.igual { min-width: 44px; } }   /* R2: más lugar para el texto a 320 px */
+.jugadas li.corte { display: block; text-align: center; padding: 9px 0; font: 700 11px/1 Inter; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
+</style>
+</head>
+<body>
+<main class="tel" id="tel">
+  <header class="cab">
+    <a href="index.html" aria-label="Regresar"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>El partido</h1>
+  </header>
+  <h2>Cómo fue el partido</h2>
+  <section class="card"><div class="linea" id="linea"></div></section>
+  <p class="nota" id="nota"></p>
+</main>
+<script type="module">
+import { EQ, pasos, series, deLaApp, donde } from './campo/cuentas.mjs';
+// se abre encima de la app, con el partido que la app dejó en el teléfono (belugas.hoy); ?s=: la serie abierta
+const $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search), G = deLaApp() || { jugadas: [] };
+const nom = (id) => (id && G.nombres && G.nombres[id]) || 'alguien', foto = (id) => G.caras && G.caras[id];
+const cara = (id) => (id ? `<span class="cara">${foto(id) ? `<img src="${foto(id)}" alt="">` : ''}</span>` : '');
+const yd = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`;
+const jug = (n) => `${n} jug.`;   // como la lista de series de la app
+// cada jugada, en un renglón
+const TXT = { pase: (j) => `Pase de ${nom(j.qb)} a ${nom(j.id)}`, corrida: (j) => `Corrida de ${nom(j.id)}`, incompleto: (j) => (j.drop ? `Pase soltado por ${nom(j.id)}` : 'Pase incompleto'), sackr: (j) => `Sack a ${nom(j.id)}`,
+  int: () => 'Intercepción lanzada', td: (j) => `Touchdown de ${nom(j.id)}`, pick6c: () => 'Pick 6 en contra', safetyc: () => 'Safety en contra', bandera: (j) => `Bandera de ${nom(j.id)}`, tapado: (j) => `Pase tapado por ${nom(j.id)}`,
+  sack: (j) => `Sack de ${nom(j.id)}`, presion: (j) => `Presión de ${nom(j.id)}`, intn: (j) => `Intercepción de ${nom(j.id)}`, pick6: (j) => `Pick 6 de ${nom(j.id)}`, safety: (j) => `Safety de ${nom(j.id)}`, tdr: () => 'Touchdown del rival' };
+let RV, S = [], abierta = Q.get('s') ? +Q.get('s') : null;
+const cabe = (x, min = 9.5) => { let f = parseFloat(getComputedStyle(x).fontSize); while (x.scrollWidth > x.clientWidth + 0.5 && f > min) { f -= 0.5; x.style.fontSize = f + 'px'; } };   // R2: se achica hasta caber, en lugar de cortarse con «…»
+function pinta() {
+  const mitad = G.mitad;
+  $('#linea').innerHTML = S.map((s) => {
+    const O = s.lado === 'O', m = s.marc, cls = !s.anoto ? 'igual' : m[0] !== s.antes[0] ? '' : 'rival', tono = s.tono > 0 ? 'bien' : s.tono < 0 && O ? 'malo' : !s.anoto && s.tono === 0 ? 'gris' : '';
+    const u = s.ult, det = O ? (u.k === 'td' ? (u.qb ? `Pase de ${nom(u.qb)}` : 'Corrida') : `${jug(s.js.length)} · ${yd(s.yd)} yd`) : jug(s.js.length);   // 074: ?anot=nueva
+    const txt = `<div class="txt ${tono}"><b>${s.txt}</b><small>${det}</small></div>`;
+    const marc = `<span class="marc num ${cls}">${s.anoto ? (m[0] !== s.antes[0] ? `${m[0]}–<i>${m[1]}</i>` : `<i>${m[0]}</i>–${m[1]}`) : `${m[0]}–${m[1]}`}</span>`;
+    const fila = `<button class="serie" data-s="${s.ns}" aria-expanded="${abierta === s.ns}">${O ? `<div class="lado nos">${txt}${cara(s.quien)}</div>${marc}<div></div>` : `<div></div>${marc}<div class="lado">${s.quien ? cara(s.quien) : `<img class="logo" src="archivos/equipos/${G.rival}-256.png" alt="">`}${txt}</div>`}</button>`;
+    const lista = abierta === s.ns ? `<div class="jugadas"><ol>${s.js.map((p) => `${p.i === mitad && p.i !== s.js[0].i ? '<li class="corte">Medio tiempo</li>' : ''}<li><i>${p.down}ª</i><span>${(TXT[p.j.k] || (() => p.j.k))(p.j)}${p.cruza ? ' · 1ª y 10' : ''}${(p.j.k === 'int' || p.j.k === 'intn') && p.j.en != null ? ` · en ${donde(p.j.en)}` : ''}</span>${p.yd != null && ['pase', 'corrida', 'sackr', 'td'].includes(p.j.k) ? `<em class="num${p.yd < 0 ? ' menos' : ''}">${yd(p.yd)} yd</em>` : '<em></em>'}</li>`).join('')}</ol><a href="resumen.html?s=${s.ns}&de=series"><svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Ver esta serie en el campo</a></div>` : '';
+    // el medio tiempo: antes de la serie en que empieza la 2ª mitad, aunque caiga a media serie (ahí, además, una raya entre sus jugadas)
+    return (mitad != null && mitad > 0 && s.js[0].i <= mitad && mitad <= s.js[s.js.length - 1].i ? '<div class="medio">Medio tiempo</div>' : '') + fila + lista;
+  }).join('') + `<div class="final">${G.vivo ? 'Hasta ahora' : 'Final'} · Belugas ${G.meta[0]}–${G.meta[1]} ${RV[1]}</div>`;
+  document.querySelectorAll('.serie b, .serie small, .jugadas li span, .final').forEach((x) => cabe(x));
+}
+function cargar() { RV = EQ[G.rival] || ['', '', '#1d4f8f']; S = G.jugadas.length ? series(pasos(G), innerWidth <= 350 ? RV[0] : RV[1], nom) : []; $('#tel').style.setProperty('--rc', RV[2]); if (S.length) pinta(); }
+$('#linea').onclick = (e) => { const b = e.target.closest('.serie'); if (!b) return; abierta = abierta === +b.dataset.s ? null : +b.dataset.s; pinta(); };
+cargar();
+$('.cab a').onclick = (e) => { e.preventDefault(); parent.c3cierra(); };
+window.linea = { get S() { return S; } };
+</script>
+</body>
+</html>

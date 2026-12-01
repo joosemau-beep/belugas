@@ -1047,6 +1047,474 @@ button.rs.sel::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--azul); }
 /* ONB-FIN */
 
 </style>
+<link rel="stylesheet" href="campo/campo.css">
+<style>
+/* ====== el campo 3D al marcar (Iker, 24 al 29-nov): la hoja «¿Hasta dónde llegó?» con la plataforma del campo, Marcar por uso real (acomodo «Pulgar»),
+   el medio tiempo, todas las hojas con el mismo vidrio, «Lo que pasó» como línea de tiempo, la crónica en la ficha del partido y la conversión fallida ====== */
+
+/* ---------- la hoja: a la mitad, un poco más alta y con más aire (Iker, ronda 4: «como la de marcar») ---------- */
+.velo:has(+ .c3h) { background: rgba(6,18,40,.3); }
+.hoja.cuanto.c3h { padding: 16px 16px calc(22px + var(--abajo)); min-height: 68%; max-height: 96%; overflow: hidden; display: flex; flex-direction: column; --c3-pin: 36px; --c3-balon: 22px; }
+.hoja.cuanto.c3h > * { flex: none; }
+.c3h .hbar { margin-bottom: 0; }
+.c3h .hbar h3 { white-space: nowrap; }
+.c3h .c3-marco { margin: auto -14px; padding: 0; }   /* el campo, centrado en el aire que quede */
+/* compacto (Iker, ronda 4: hojas menos altas): campo, yardas, − / + y saltos caben sin deslizar */
+.hoja.cuanto.c3h .rg-pmf { margin-top: 0; grid-template-columns: 64px minmax(0, 1fr) 64px; }
+.hoja.cuanto.c3h .rg-b { width: 64px; height: 64px; border-radius: 22px; }
+.hoja.cuanto.c3h .rg-v { font-size: 60px; line-height: 62px; }
+.rg-saltos.c3-saltos { grid-template-columns: repeat(3, 1fr); margin: 10px 0 0; gap: 12px; }
+.rg-saltos.c3-saltos button { height: 52px; font-size: 24px; }
+.c3h .c3-abajo { transition: opacity .2s; }
+.c3h.viendo .c3-abajo { opacity: .3; pointer-events: none; }
+/* el vidrio de los controles: dentro de la hoja (que ya es vidrio) van con relleno lechoso y luz arriba, sin otro desenfoque */
+.c3h.vidrio .rg-b, .c3h.vidrio .c3-saltos button { background: linear-gradient(180deg, rgba(255,255,255,.82), rgba(255,255,255,.46)); color: var(--navy);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.7), 0 8px 18px rgba(18,32,50,.09), 0 1px 3px rgba(18,32,50,.07); }
+@media (max-height: 700px) {
+  .hoja.cuanto.c3h { padding-top: 12px; --c3-pin: 32px; } .hoja.cuanto.c3h .rg-pmf { grid-template-columns: 68px minmax(0, 1fr) 68px; } .hoja.cuanto.c3h .rg-b { width: 68px; height: 68px; border-radius: 22px; }
+  .hoja.cuanto.c3h .rg-v { font-size: 60px; line-height: 62px; } .rg-saltos.c3-saltos { margin-top: 10px; } .rg-saltos.c3-saltos button { height: 52px; font-size: 23px; }
+}
+@media (max-width: 350px) { .hoja.cuanto.c3h { --c3-pin: 30px; } }
+
+
+/* ---------- Marcar: los botones por uso real, acomodo «Pulgar», todos a la vista y sin hueco arriba ----------
+   p: el más usado (Pase completo, Bandera) · x, t: los que siguen · arriba, chicos y en vidrio, los demás ·
+   T: el Touchdown, en su franja propia, hasta abajo (Iker, ronda 4). Las filas se reparten todo el alto que hay */
+.bot .mk-pag { flex: 1 1 auto; margin-top: 10px; display: grid; min-height: 0; }
+.bot .mk-vista.mk-tiras { display: grid; height: 100%; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px;
+  /* tres tamaños cercanos (Iker, ronda 4: «más o menos del mismo tamaño»): el grande ya no mide el triple que el chico, sino 1.6 veces */
+  grid-template-rows: .8fr 1fr 1fr 1.3fr 1fr; grid-template-areas: "a a a a a a b b b b b b" "c c c c i i i i s s s s" "x x x x x x x x x x x x" "p p p p p p p p p p p p" "T T T T T T T T T T T T"; }
+.bot .pant:has(.mk-def) .mk-vista.mk-tiras { grid-template-rows: 1fr 1.1fr 1.3fr 1fr; grid-template-areas: "i i i i s s s s f f f f" "x x x x x x t t t t t t" "p p p p p p p p p p p p" "T T T T T T T T T T T T"; }
+.bot .mk-grandes { display: contents; }
+html.bot .mk-vista .mk-grande, html.bot .mk-vista .mk-td { margin: 0; min-width: 0; min-height: 0; }
+html.bot .mk-grandes > .mk-grande[data-v=pase], html.bot .mk-grandes > .mk-grande[data-v=bandera] { grid-area: p; font-size: 23px; }
+html.bot .mk-grandes > .mk-grande[data-v=incompleto], html.bot .mk-grandes > .mk-grande[data-v=intn] { grid-area: x; }
+/* un mismo tamaño de letra por nivel, y cercanos entre sí: grandes 23, medianos 19, chicos 14, Touchdown 22 */
+html.bot .mk-grandes > .mk-grande:is([data-v=incompleto], [data-v=intn], [data-v=tapado]) { font-size: 19px; }
+html.bot .mk-grandes > .mk-grande[data-v=incompleto] { flex-direction: row; gap: 12px; }
+html.bot .mk-grandes > .mk-grande[data-v=tapado] { grid-area: t; }
+html.bot .mk-grandes > .mk-grande[data-v=corrida] { grid-area: c; }
+html.bot .mk-grandes > .mk-grande[data-v=int], html.bot .mk-grandes > .mk-grande[data-v=sack] { grid-area: i; }
+html.bot .mk-grandes > .mk-grande[data-v=sackr], html.bot .mk-grandes > .mk-grande[data-v=pick6] { grid-area: s; }
+html.bot .mk-grandes > .mk-grande[data-v=pick6c] { grid-area: a; } html.bot .mk-grandes > .mk-grande[data-v=safetyc] { grid-area: b; } html.bot .mk-grandes > .mk-grande[data-v=safety] { grid-area: f; }
+/* el Touchdown: franja ancha con un degradado más intenso que los demás y luz de vidrio arriba; mismas esquinas redondas que los
+   otros botones grandes (Iker, ronda 4: «más redondeado, igual que los otros») */
+html.bot .mk-vista .mk-td { grid-area: T; height: auto; justify-content: center; gap: 12px; padding: 0 18px; font: 800 22px/1 Inter;   /* la misma letra en ataque y en defensa (Iker, ronda 4) */ border-radius: var(--radio); position: relative; overflow: hidden; isolation: isolate; }
+html.bot .mk-vista .mk-td:not(.riv) { background: linear-gradient(112deg, #0a2553 0%, #1d4f8f 32%, #2f7fe0 68%, #76c0ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 .5px rgba(255,255,255,.28), 0 12px 24px rgba(29,79,143,.34), 0 2px 5px rgba(11,27,51,.18); text-shadow: 0 1px 2px rgba(6,18,40,.4); }
+html.bot .mk-vista .mk-td:not(.riv)::before { content: ''; position: absolute; z-index: -1; inset: 0 0 52% 0; background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0)); pointer-events: none; }
+html.bot .mk-vista .mk-td:not(.riv) .ic.relleno { background: rgba(255,255,255,.2); }
+/* el del rival, más sobrio: su color, oscuro */
+html.bot .mk-vista .mk-td.riv { background: linear-gradient(112deg, color-mix(in srgb, var(--rc) 38%, #0a0f1c) 0%, color-mix(in srgb, var(--rc) 70%, #0a0f1c) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+/* el logo del equipo de FONDO en su Touchdown, como marca de agua integrada al degradado y con la palabra centrada encima
+   (Iker, ronda 4: «me gustaba como estaba antes, así como en el fondo», «pero un poco más grande» que la insignia). Dos tamaños para
+   escoger: ?tdl=1, casi como el primero (se recorta más), y ?tdl=2, intermedio (se ve casi completo). Con ?tdl=0 se quita */
+html.td-logo .mk-vista .mk-td::after { content: ''; position: absolute; z-index: -1; right: 3%; top: 50%; height: 190%; aspect-ratio: 1; transform: translateY(-50%) rotate(-8deg);
+  background: var(--c3-logo-nos) center / contain no-repeat; opacity: .2; pointer-events: none; }
+html.td-logo .mk-vista .mk-td.riv::after { background-image: var(--c3-logo-riv); opacity: .17; }
+/* los chicos: vidrio de la app, con el ícono de su color */
+html.bot .mk-grandes > .mk-grande:is([data-v=corrida], [data-v=int], [data-v=sackr], [data-v=sack], [data-v=pick6], [data-v=pick6c], [data-v=safetyc], [data-v=safety]) {
+  height: auto; padding: 8px 4px; gap: 5px; flex-direction: column; justify-content: center; align-items: center; text-align: center; font: 800 14px/1.1 Inter; color: var(--ink); text-shadow: none; white-space: nowrap;
+  background: var(--card); border: .5px solid var(--borde); box-shadow: var(--sombra); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); border-radius: 24px; }
+html.bot .mk-grandes > .mk-grande:is([data-v=corrida], [data-v=int], [data-v=sackr], [data-v=sack], [data-v=pick6], [data-v=pick6c], [data-v=safetyc], [data-v=safety]) .mk-gi svg { width: 26px; height: 26px; stroke: color-mix(in srgb, var(--c) 82%, #000); }
+html.bot .mk-grandes > .mk-grande:is([data-v=corrida], [data-v=int], [data-v=sackr], [data-v=sack], [data-v=pick6], [data-v=pick6c], [data-v=safetyc], [data-v=safety]) .mk-gi svg .f { fill: color-mix(in srgb, var(--c) 82%, #000); }
+/* los dos más raros (en contra), en renglón: ícono y nombre lado a lado */
+html.bot .mk-grandes > .mk-grande:is([data-v=pick6c], [data-v=safetyc]) { flex-direction: row; gap: 8px; border-radius: 999px; }
+html.bot .mk-grandes > .mk-grande:is([data-v=pick6c], [data-v=safetyc]) .mk-gi svg { width: 22px; height: 22px; }
+@media (max-height: 700px) {
+  .bot .mk-vista.mk-tiras { gap: 7px; }
+  html.bot .mk-grandes > .mk-grande[data-v=pase], html.bot .mk-grandes > .mk-grande[data-v=bandera] { font-size: 20px; flex-direction: row; gap: 12px; }
+  html.bot .mk-grandes > .mk-grande[data-v=incompleto], html.bot .mk-grandes > .mk-grande[data-v=intn], html.bot .mk-grandes > .mk-grande[data-v=tapado] { font-size: 16px; gap: 4px; }
+  html.bot .mk-grandes > .mk-grande:is([data-v=corrida], [data-v=int], [data-v=sackr], [data-v=sack], [data-v=pick6], [data-v=safety]) { border-radius: 18px; gap: 3px; padding: 4px; }
+  html.bot .mk-vista .mk-td { font-size: 18px; border-radius: 22px; }
+  html.bot .mk-gi svg { width: 26px; height: 26px; }
+  html.bot .mk-grandes > .mk-grande:is([data-v=corrida], [data-v=int], [data-v=sackr], [data-v=sack], [data-v=pick6], [data-v=safety]) .mk-gi svg { width: 20px; height: 20px; }
+}
+@media (max-width: 350px) { html.bot .mk-grandes > .mk-grande:is([data-v=corrida], [data-v=int], [data-v=sackr], [data-v=sack], [data-v=pick6], [data-v=pick6c], [data-v=safetyc], [data-v=safety]) { font-size: 11.5px; } }
+
+/* ---------- medio tiempo (extra de la ronda 4): la pastilla de la mitad en el encabezado y el aviso con el campo que gira ---------- */
+.c3-mitad { height: 34px; padding: 0 12px; border-radius: 999px; font: 700 13px/1 Inter; color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.22); white-space: nowrap; }
+.c3-medio { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(6,18,40,.34); animation: ap .18s ease-out; }
+.c3-medio.sale { opacity: 0; transition: opacity .25s; }
+.c3-medio > div { width: calc(100% - 32px); padding: 18px 14px 20px; border-radius: 34px; text-align: center; background: rgba(248,251,255,.78); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); border: .5px solid rgba(255,255,255,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 18px 40px rgba(11,27,51,.28); }
+.c3-medio b { display: block; font: italic 900 34px/1 var(--disp); color: var(--ink); white-space: nowrap; }
+.c3-medio small { display: block; margin-top: 6px; font: 600 14px/1.2 Inter; color: var(--mut); white-space: nowrap; }
+.c3-medio .c3-gira { margin: 10px -6px 0; perspective: 900px; }
+/* el campo da media vuelta: a la mitad del giro cambia de imagen (lo hace parche.js) */
+.c3-medio .c3-gira > div { animation: c3gira .9s cubic-bezier(.5,0,.2,1) both; }
+@keyframes c3gira { 0% { transform: rotateY(0); } 50% { transform: rotateY(90deg); } 50.01% { transform: rotateY(-90deg); } 100% { transform: rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .c3-medio .c3-gira > div { animation: none; } }
+
+/* el Touchdown con el balón ya ubicado: solo se ve la jugada y sus yardas; los controles salen con «Cambiar yardas» */
+.c3h.solo-ver .rg-b, .c3h.solo-ver .c3-saltos { visibility: hidden; }
+.c3h.solo-ver .c3-saltos { height: 0; margin: 0; overflow: hidden; }
+.c3-cambiar { display: block; margin: 14px auto 0; height: 44px; padding: 0 18px; border-radius: 999px; font: 700 14px/1 Inter; color: var(--azul); box-shadow: inset 0 0 0 1px rgba(29,79,143,.3); white-space: nowrap; }
+
+/* ---------- la ficha del jugador: «de qué lado juega» es un ajuste, no un filtro; una pastilla chica, «Juega en» ---------- */
+.fila-v.c3-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.c3-juega { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px 0 12px; border-radius: 999px; font: 700 13px/1 Inter; color: var(--ink); box-shadow: inset 0 0 0 1px rgba(11,27,51,.16); white-space: nowrap; }
+.c3-juega small { font: 600 12px/1 Inter; color: var(--tenue); }
+.c3-juega svg { width: 12px; height: 12px; fill: none; stroke: var(--tenue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.c3-medio.c3-lado b { font: 800 19px/1.2 Inter; }
+.c3-medio.c3-lado small { font-size: 13px; }
+.c3-lado-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 16px; padding: 4px; border-radius: 999px; background: rgba(11,27,51,.07); }
+.c3-lado-ops button { height: 46px; border-radius: 999px; font: 700 15px/1 Inter; color: rgba(11,27,51,.92); }
+.c3-lado-ops button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* ---------- todas las hojas con el mismo Liquid Glass (Iker, ronda 4): el vidrio, la altura y las esquinas de «¿Hasta dónde llegó?»
+   en «¿Quién?», la conversión, el incompleto, quién lanzó, el marcador y cualquier otra que se abra ---------- */
+html.bot .velo { background: rgba(6,18,40,.3); }
+html.bot .hoja:not(.c3h-d) { background: rgba(248,251,255,.8); -webkit-backdrop-filter: blur(24px) saturate(30%); backdrop-filter: blur(24px) saturate(30%);   /* revisión final: el vidrio ya no sube el color de lo de atrás (era saturate 170%: la hoja salía rosa o lila según el botón); lo baja, y queda pareja */
+  border-top-color: rgba(255,255,255,.6); }
+/* la misma altura en todas: unos 400 px, dos filas de jugadores menos que antes (Iker, ronda 4: «menos alto… y que tengas que scrollear ahí y ya») */
+html.bot .hoja, html.bot .hoja.cuanto.c3h { height: clamp(392px, 47%, 430px); min-height: 0; max-height: 88%; padding-top: 16px; border-radius: var(--r-hoja) var(--r-hoja) 0 0; }
+/* lo de adentro: relleno lechoso con luz arriba, sin otro desenfoque (nada de vidrio sobre vidrio) */
+html.bot .hoja .pj:not(.lO, .lD), html.bot .hoja .campo, html.bot .hoja .op:not(.prim):not(.borrar) { background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(255,255,255,.44)); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.7), 0 6px 14px rgba(18,32,50,.07); }
+@media (prefers-reduced-transparency: reduce) { html.bot .hoja:not(.c3h-d) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(248,251,255,.97); } }
+html.bot .hoja .pjs .pj { min-height: 96px; gap: 4px; } html.bot .hoja .pjs .pj .foto { width: 52px; height: 52px; }   /* así caben los 12 sin deslizar en un teléfono de 844 de alto */
+
+/* la lista de jugadores se desliza por dentro: el título y «Lanzó» se quedan fijos, y abajo se desvanece para avisar que hay más */
+html.bot .hoja:has(> .lados, > .pjs) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+html.bot .hoja:has(> .lados, > .pjs) > * { flex: none; }
+html.bot .hoja > .lados, html.bot .hoja > .pjs { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 -10px; padding: 4px 10px calc(46px + var(--abajo));
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 50px), transparent); mask-image: linear-gradient(#000 calc(100% - 50px), transparent); }
+html.bot .hoja > .lados::-webkit-scrollbar, html.bot .hoja > .pjs::-webkit-scrollbar { display: none; }
+
+/* Incompleto en rojo (decisión de Iker, ronda 4): el mismo degradado y la misma luz que el verde de Pase completo, para que hagan pareja.
+   Es el rojo de «falló» de la app, no el color del rival: lo del rival siempre lleva su logo y solo sale en Defensa */
+html.bot .mk-grandes > .mk-grande[data-v=incompleto] { background: linear-gradient(160deg, oklch(.54 .17 27), oklch(.42 .155 27)); }
+
+/* ---------- hojas cortas (Conversión, Incompleto y las que son solo botones): los botones hacia el pulgar (Iker, ronda 4) ----------
+   Los botones van abajo, un poco más altos y con más aire (hb-a). Antes iban arriba, como antes.
+   No toca las hojas con lista de jugadores, con campo o con algo que se escribe */
+html.bot:is(.hb-a, .hb-b) .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, input, textarea, select)) { display: flex; flex-direction: column; }
+html.bot:is(.hb-a, .hb-b) .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, input, textarea, select)) > * { flex: none; }
+html.bot:is(.hb-a, .hb-b) .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, input, textarea, select)) > .hbar + * { margin-top: auto; }
+html.bot.hb-a .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, > .campo, input, textarea, select)) .op { min-height: 76px; }
+html.bot.hb-a .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, > .campo, input, textarea, select)) .ops { gap: 16px; }
+html.bot.hb-a .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, > .campo, input, textarea, select)) .convf .op { min-height: 68px; }
+html.bot.hb-a .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, > .campo, input, textarea, select)) .convf .cf { margin-bottom: 14px; }
+html.bot.hb-a .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, > .campo, input, textarea, select)) .convf + .ops { margin-top: 6px; }
+
+/* cada hoja a su altura (Iker, hoja por hoja): las de escoger quién, un poco más altas que la de yardas; las cortas (solo botones),
+   a la medida de lo que traen, así los botones quedan abajo; la de yardas y la del partido se quedan como estaban */
+html.bot .hoja:has(> .lados, > .pjs) { height: clamp(440px, 56%, 500px); }
+html.bot:is(.hb-a, .hb-b) .hoja:not(.c3h):has(> .ops):not(:has(> .lados, > .pjs, > .campo, input, textarea, select)) { height: auto; }
+
+/* la cápsula clara C de las yardas y el vidrio tintado de la ✕, la ✓, el «?» y el botón principal van al final de estos estilos (vidrio tintado) */
+
+/* ====== la app completa: las dos entradas al partido (línea de tiempo y Resumen) y la página que se abre encima ====== */
+.c3-vias { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.c3-vias button { min-height: 64px; padding: 10px 14px; border-radius: 20px; text-align: left; display: grid; align-content: center; gap: 3px; color: var(--navy);
+  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.6)); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(255,255,255,.7), 0 8px 18px rgba(18,32,50,.09), 0 1px 3px rgba(18,32,50,.07); }
+.c3-vias b { font: 800 15px/1.1 Inter; white-space: nowrap; } .c3-vias small { font: 600 12.5px/1.1 Inter; opacity: .6; white-space: nowrap; }
+.c3-vias button:active { transform: scale(.97); }
+.c3-pagina { position: fixed; inset: 0; z-index: 200; background: #eef4fb; animation: c3-pagina .28s cubic-bezier(.2,.8,.2,1) both; }
+.c3-pagina iframe { display: block; width: 100%; height: 100%; border: 0; }
+@keyframes c3-pagina { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .c3-pagina { animation: none; } .c3-vias button:active { transform: none; } }
+
+/* ====== la hoja de yardas, un poco más alta (Iker, 25-nov): más aire arriba del campo para el arco y el círculo, entre el campo y la
+   cápsula, y margen abajo de los +5, +10 y +20. 447 px en un teléfono de 844 de alto (eran 397). El campo sigue centrado en el aire que
+   quede (margin: auto), así que lo ganado se reparte arriba y abajo de él. En teléfonos bajos no crece: deja libre el marcador ====== */
+html.bot .hoja.cuanto.c3h { height: min(clamp(430px, 53%, 480px), calc(100% - 176px)); padding-bottom: calc(34px + var(--abajo)); }
+
+/* el punto de la intercepción: «nuestra 20», «su 15» */
+.rg-v small.c3-de { margin: 0 8px 0 0; }
+
+/* ====== revisión final (25-nov) ====== */
+/* M4: el aviso de que ya no se sabe dónde iba el balón (la hoja dibuja desde media cancha) */
+.c3-nosabe { flex: none; margin: 4px 0 0; text-align: center; font: 600 12.5px/1 Inter; color: rgba(11,27,51,.62); white-space: nowrap; }
+/* M6: a 320 px los dos botones del partido no caben lado a lado: uno sobre otro */
+.c3-vias button { min-width: 0; }
+@media (max-width: 350px) { .c3-vias { grid-template-columns: 1fr; gap: 8px; } .c3-vias button { min-height: 54px; } }
+/* M1: en «Lo que pasó» la lista termina arriba de la barra: la primera serie del partido (el último renglón) se puede tocar */
+html.bot .mk-pag:has(> .jlista, > .ls-tarjeta) { display: block; flex: none; padding-bottom: calc(46px + var(--abajo)); }   /* flex: none: si se encoge, la lista se le sale y el aire de abajo no cuenta */
+/* M5 */
+.c3-cpunto { margin-bottom: 10px; }
+
+/* B3 (revisión final): en tableta la app sigue siendo la columna del teléfono, pero crecida para llenar el alto, no una tirita al centro */
+@media (min-width: 700px) and (min-height: 900px) { .tel { zoom: 1.35; height: calc(100dvh / 1.35); } }
+@media (min-width: 1000px) and (min-height: 1250px) { .tel { zoom: 1.6; height: calc(100dvh / 1.6); } }
+/* B5 (revisión final): a 320 px los avisos de la última jugada se cortaban con puntos suspensivos */
+@media (max-width: 350px) { #tel .pregunta.aviso { padding-left: 8px; gap: 6px; } #tel .pregunta.aviso .txt { font-size: 12px; } #tel .pregunta.aviso .acc { padding: 0 6px; font-size: 13.5px; min-width: 0; }
+  #tel .pregunta.aviso .cara ~ .cara ~ .cara ~ .cara { display: none; } }   /* de las cuatro caras para decir quién, a 320 px caben tres; las demás siguen en «Corregir» */
+@media (max-width: 350px) { .c3-medio.c3-lado b { font-size: 17px; } .c3-medio.c3-lado small { font-size: 11px; } }
+
+/* ====== «Lo que pasó» ES la línea de tiempo (Iker, 25-nov): el mismo dibujo de series.html, dentro de la app. Las reglas son las de esa página,
+   con el prefijo ls- para no chocar con las clases de la app ====== */
+.ls-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 2px 8px; }
+.ls-cab h4 { margin: 0; font: 800 17px/1.1 Inter; color: var(--navy); white-space: nowrap; }
+.ls-cab button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 999px; font: 700 13.5px/1 Inter; color: var(--navy); white-space: nowrap;
+  background: linear-gradient(180deg, #fff, rgba(255,255,255,.7)); box-shadow: inset 0 1px 0 #fff, 0 6px 14px rgba(18,32,50,.1), 0 1px 3px rgba(18,32,50,.08); }
+.ls-cab button svg, .ls-ver svg { width: 12px; height: 12px; fill: currentColor; }
+.ls-tarjeta { --ink: #0b1b33; --azul: #1d4f8f; --mut: rgba(11,27,51,.72); --tenue: rgba(11,27,51,.62); --mal: #b42318; color: var(--ink); padding: 14px 8px 16px; border-radius: 26px;
+  background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.5)); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 20px rgba(18,32,50,.07); }
+.ls-tarjeta .ls-linea { position: relative; display: grid; gap: 6px; }
+.ls-tarjeta .ls-linea::before { content: ''; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(11,27,51,.13); }
+.ls-tarjeta .ls-serie { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 6px; width: 100%; min-height: 56px; padding: 4px 0; text-align: left; }
+.ls-tarjeta .ls-serie .ls-lado { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ls-tarjeta .ls-serie .ls-lado.ls-nos { justify-content: flex-end; text-align: right; }
+.ls-tarjeta .ls-serie .ls-txt { min-width: 0; }
+.ls-tarjeta .ls-serie b { display: block; font: 800 12.5px/1.2 Inter; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-tarjeta .ls-serie small { display: block; margin-top: 2px; font: 500 11.5px/1.2 Inter; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-tarjeta .ls-serie .ls-bien b { color: var(--azul); } .ls-serie .ls-malo b { color: var(--mal); }
+.ls-tarjeta .ls-serie .ls-gris b { font-weight: 700; color: var(--mut); }
+.ls-tarjeta .ls-cara { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: #0b1b33; }
+.ls-tarjeta .ls-cara img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ls-tarjeta .ls-logo { flex: none; width: 28px; height: 28px; object-fit: contain; }
+/* el marcador en cada paso: oscuro si anotó Belugas, claro si anotó el rival, chico y tenue si no se movió */
+.ls-tarjeta .ls-marc { position: relative; min-width: 58px; height: 38px; padding: 0 7px; border-radius: 13px; display: inline-flex; align-items: center; justify-content: center; font: italic 900 21px/1 var(--disp); white-space: nowrap; background: linear-gradient(160deg, #2a66b3, #1d4f8f 55%, #163f75); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 10px rgba(29,79,143,.22); }
+.ls-tarjeta .ls-marc i { font-style: italic; opacity: .6; }
+.ls-tarjeta .ls-marc.ls-rival { background: linear-gradient(160deg, color-mix(in oklab, var(--rc) 88%, #fff), var(--rc) 55%, color-mix(in oklab, var(--rc) 84%, #000)); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 10px color-mix(in oklab, var(--rc) 22%, transparent); }
+.ls-tarjeta .ls-marc.ls-igual { min-width: 50px; height: 28px; border-radius: 999px; font: 700 12.5px/1 Inter; font-style: normal; background: #eef2f8; color: var(--tenue); box-shadow: inset 0 0 0 1px rgba(11,27,51,.08); }
+.ls-tarjeta .ls-serie[aria-expanded="true"] .ls-marc { box-shadow: 0 0 0 3px rgba(29,79,143,.25); }
+/* las jugadas de la serie abierta */
+.ls-tarjeta .ls-jugadas { position: relative; margin: 2px 6px 8px; padding: 6px 14px 10px; border-radius: 22px; background: rgba(255,255,255,.72); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 6px 14px rgba(18,32,50,.07); }
+.ls-tarjeta .ls-jugadas ol { margin: 0; padding: 0; list-style: none; }
+.ls-tarjeta .ls-jugadas li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid rgba(11,27,51,.08); font: 500 13.5px/1.25 Inter; }
+.ls-tarjeta .ls-jugadas li i { font: 700 12px/1 Inter; font-style: normal; color: var(--tenue); }
+.ls-tarjeta .ls-jugadas li span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-tarjeta .ls-jugadas li em { font: italic 900 17px/1 var(--disp); white-space: nowrap; } .ls-jugadas li em.ls-menos { color: var(--mal); }
+.ls-tarjeta .ls-medio { position: relative; justify-self: center; margin: 6px 0; padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,27,51,.14); font: 700 12px/1 Inter; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); white-space: nowrap; }
+.ls-tarjeta .ls-final { position: relative; justify-self: center; margin-top: 8px; padding: 10px 18px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgba(11,27,51,.14); font: 800 14px/1 Inter; white-space: nowrap; }
+.ls-tarjeta .ls-jugadas li { display: block; padding: 0; }
+.ls-tarjeta .ls-jugadas li > button { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding: 11px 0; text-align: left; font: inherit; color: inherit; }
+.ls-tarjeta .ls-jugadas li.ls-corte { text-align: center; padding: 9px 0; font: 700 11px/1 Inter; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); }
+.ls-ver { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; margin-top: 10px; border-radius: 999px; font: 700 14px/1 Inter; color: var(--ink); white-space: nowrap;
+  background: linear-gradient(180deg, #fff, rgba(255,255,255,.7)); box-shadow: inset 0 1px 0 #fff, 0 6px 14px rgba(18,32,50,.1), 0 1px 3px rgba(18,32,50,.08); }
+@media (max-width: 350px) { .ls-cab h4 { font-size: 14px; } .ls-cab button { padding: 0 10px; font-size: 12.5px; } .ls-tarjeta .ls-serie b { font-size: 11px; } .ls-tarjeta .ls-serie small { font-size: 10.5px; } .ls-tarjeta .ls-cara { width: 24px; height: 24px; } .ls-tarjeta .ls-logo { width: 22px; height: 22px; } .ls-tarjeta .ls-marc { min-width: 54px; font-size: 19px; padding: 0 5px; } }
+/* segunda pasada de la revisión (B3 y R4): Métricas, la ficha del jugador y la del partido ya tienen en la app su acomodo ancho de iPad (.ancha, dos columnas):
+   esas no se agrandan, se quedan con ese acomodo; las demás pantallas siguen como la columna del teléfono crecida */
+@media (min-width: 700px) and (min-height: 900px) { .tel.ancha { zoom: 1; height: 100dvh; } }
+/* R4: en ese acomodo ancho, el marcador (.heroe) recorta con overflow: hidden y por eso su renglón de la rejilla se encogía y las Anotaciones se le encimaban.
+   Con clip recorta igual, pero ya cuenta su alto */
+.tel.ancha .cuerpo > .heroe { overflow: clip; }
+/* R2 a 320 px: un poco más de lugar para el texto de cada serie */
+@media (max-width: 350px) { .ls-tarjeta { padding-left: 3px; padding-right: 3px; } .ls-tarjeta .ls-serie { column-gap: 4px; } .ls-tarjeta .ls-serie .ls-lado { gap: 4px; } .ls-tarjeta .ls-marc { min-width: 48px; padding: 0 4px; } .ls-tarjeta .ls-marc.ls-igual { min-width: 44px; } }
+/* en el acomodo ancho, los dos botones del partido van a la derecha de las Anotaciones, uno sobre otro (no en un renglón aparte que dejaba un hueco) */
+.tel.ancha .cuerpo > .c3-vias { grid-column: auto; grid-template-columns: 1fr; align-self: start; margin-top: 40px; }
+/* 069 (Iker, 29-nov): en «Anotaciones» la línea va de la primera pastilla a la última (por renglón: arranca y termina a media pastilla, sin rabito),
+   y el número va centrado por la caja real de sus glifos: con 7/6 de relleno quedaba 1.2 px abajo (10.2 arriba contra 7.8 abajo) */
+.an2::before { display: none; }
+.an2 .r::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--linea); }
+.an2 .r:first-child::before { top: 50%; }
+.an2 .r:last-child::before { bottom: 50%; }
+.an2 .mc { position: relative; padding-top: 5.8px; padding-bottom: 7.2px; }
+@media (max-width: 350px) { .an2 .r::before { display: none; } }
+/* lo mismo en «Cómo fue el partido»: el marcador 1.15 px más arriba, y la línea termina a media pastilla de la serie más vieja (hasta abajo) */
+.ls-tarjeta .ls-marc:not(.ls-igual) { padding-bottom: 2.3px; }
+.ls-tarjeta .ls-linea::before { bottom: 28px; }
+/* 074 (Iker, 29-nov: «está muy pegado»): más aire en Anotaciones, entre renglones, entre el texto y la pastilla y entre las líneas de texto */
+.anot-nueva .an2 { padding: 16px 8px; }
+.anot-nueva .an2 .r { padding: 12px 8px; column-gap: 6px; }   /* a 390 cada px entre texto y pastilla se le quita a la orilla del nombre más largo: 6 px deja «Safety de Juancho» a 9 px de la orilla (hoy 0 y 15) */
+.anot-nueva .an2 b { line-height: 1.3; }
+.anot-nueva .an2 small { margin-top: 3px; line-height: 1.35; }
+/* 076 (Iker: «quitar el texto de anotaciones y pegar más para arriba el cuadrado del partido»): sin rótulo, 14 px entre marcador,
+   Anotaciones y los botones del partido. El hueco grande venía de la regla de arriba (.tel.ancha … .c3-vias, margin-top 40 y apilados), pensada para el iPad
+   pero que también pegaba en el teléfono porque .ancha está puesta siempre en la ficha: aquí, fuera del acomodo ancho, los botones vuelven lado a lado */
+.anot-nueva .w[data-w="anot"] > h2 { display: none; }
+.anot-nueva .cuerpo > .w[data-w="anot"] { margin-top: 14px; }
+.anot-nueva .tel.ancha .cuerpo > .c3-vias { margin-top: 14px; }   /* en el iPad, a la altura de la tarjeta, que ya no lleva rótulo */
+@media not all and (min-width: 700px) and (pointer: coarse) { .anot-nueva .tel.ancha .cuerpo > .c3-vias { grid-template-columns: 1fr 1fr; } }
+/* 077: «Cómo fue el partido» en la ficha. Va del inicio al final: la línea arranca a media pastilla de la primera serie y termina en «Final»;
+   las jugadas se ven, pero no se corrigen desde aquí (en la app, tocarlas corrige el partido en curso) */
+.c3-ficha-linea .ls-cab { margin-top: 14px; }
+.c3-ficha-linea .ls-tarjeta .ls-linea::before { top: 28px; bottom: 6px; }
+.ls-tarjeta .ls-jugadas li > .ls-j { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; min-height: 44px; padding: 11px 0; }
+/* 078: la línea de la ficha va dentro de la tarjeta de vidrio de la app (.card, la misma de Anotaciones); por dentro, sin su fondo blanco propio */
+.c3-ficha-linea { margin-top: 14px; }
+.ls-tarjeta.ls-plana { background: none; box-shadow: none; padding: 2px 0 4px; border-radius: 0; }
+/* 086 (Iker: «de cerca salen dos bordes»). La app le pone corner-shape: squircle a la barra con radio de 999 px:
+   Chrome dibuja el contorno con el squircle, pero la luz de adentro (las sombras inset) con la curva redonda, y quedan dos orillas desfasadas en cada punta.
+   Con corner-shape: round coinciden y queda un solo contorno. Las tarjetas y las hojas (radios de 61 y 64 px) no tienen el problema: lo revisé de cerca */
+.agua-vidrio { corner-shape: round; }
+
+/* ===== 091: la ficha del partido aprobada (la E final), tal cual de data/belugas-ficha-partido/integrar/cronica.css. Sus encabezados dicen «080» a «083» en la serie de ese agente ===== */
+/* 080 (data/belugas-ficha-partido): la crónica. Sin cajas: bajo el título de cada serie, sus jugadas en renglones de texto chico
+   (el mismo de «Pase de Mau»), en su mitad de la línea. Todo el texto va pegado a la línea del centro, a 8 px de la pastilla, y la cara o el logo
+   van del lado de afuera del título: así los renglones de abajo caben a lo ancho de su mitad y quedan alineados con el título */
+.cr .ls-tarjeta.ls-plana { padding: 4px 8px 6px; }
+.cr .ls-tarjeta .ls-linea { gap: 14px; }
+.cr .ls-tarjeta .ls-serie.cr-serie { grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); align-items: start; column-gap: 6px; min-height: 0; padding: 0; }
+.cr .ls-tarjeta .ls-marc { justify-self: center; min-width: 52px; max-width: 52px; height: 32px; border-radius: 11px; font-size: 18px; padding-bottom: 2px; }
+.cr .ls-tarjeta .ls-marc.ls-igual { min-width: 46px; height: 24px; margin-top: 4px; font-size: 11.5px; padding-bottom: 0; }
+.cr .cr-lado { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding-top: 5px; }
+.cr .cr-izq { align-items: flex-end; text-align: right; }
+.cr .cr-der { align-items: flex-start; text-align: left; }
+.cr .cr-lado .cr-t { display: flex; align-items: center; gap: 5px; max-width: 100%; height: 22px; font: 800 calc(12.5px - var(--crd, 0px))/22px Inter; white-space: nowrap; }
+.cr .cr-lado .cr-t > span { overflow: hidden; text-overflow: clip; }
+.cr .cr-lado .ls-cara, .cr .cr-lado .ls-logo { width: 22px; height: 22px; }
+.cr .cr-lado .cr-t + * { margin-top: -2px; }   /* el renglón del título mide 22 (la cara); sin esto, el primer renglón chico queda 2 px más lejos que los demás */
+.cr .cr-lado small { display: block; font: 500 calc(11.5px - var(--crd, 0px))/15px Inter; color: var(--mut); white-space: nowrap; }
+.cr .cr-lado.ls-bien .cr-t { color: var(--azul); } .cr .cr-lado.ls-malo .cr-t { color: var(--mal); } .cr .cr-lado.ls-gris .cr-t { font-weight: 700; color: var(--mut); }
+/* B: los renglones de la defensa van solos en nuestra mitad, a la altura del título del rival */
+.cr .cr-lado > .cr-l:first-child { margin-top: 3.5px; }
+.cr .cr-l { display: flex; align-items: baseline; gap: 4px; max-width: 100%; font: 500 calc(11.5px - var(--crd, 0px))/15px Inter; color: var(--mut); white-space: nowrap; }
+.cr .cr-l > span { overflow: hidden; text-overflow: clip; }
+.cr .cr-l em { font: 700 calc(11.5px - var(--crd, 0px))/15px Inter; font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink); }
+.cr .cr-l em.cr-menos { color: var(--mal); }
+/* la línea del centro: de media pastilla de la primera serie a media pastilla de «Final» */
+.cr .c3-ficha-linea .ls-tarjeta .ls-linea::before { top: 16px; bottom: 14px; }
+.cr .ls-tarjeta .ls-final { margin-top: 2px; padding: 8px 14px; font: 800 12.5px/1 Inter; }
+.cr .ls-tarjeta .ls-medio { margin: 0; padding: 6px 12px; font-size: 10.5px; }
+/* a 320: pastilla y caras un poco más chicas; la letra la baja c3crCabe si hace falta */
+@media (max-width: 350px) { .cr .ls-tarjeta.ls-plana { padding-left: 6px; padding-right: 6px; } .cr .ls-tarjeta .ls-serie.cr-serie { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); column-gap: 5px; } .cr .ls-tarjeta .ls-marc { min-width: 48px; max-width: 48px; font-size: 16px; } .cr .ls-tarjeta .ls-marc.ls-igual { min-width: 44px; font-size: 11px; } .cr .cr-lado .ls-cara, .cr .cr-lado .ls-logo { width: 18px; height: 18px; } .cr .cr-lado .cr-t { gap: 4px; } }
+.cr .ls-tarjeta .ls-final.cr-mas { min-height: 0; color: var(--azul); }
+.cr .ls-tarjeta .ls-final.cr-mas::after { content: ''; position: absolute; inset: -8px 0; }   /* solo arriba y abajo: a los lados, el achique de la app lo contaba como texto que no cabe */   /* el toque: 44 px de alto aunque la pastilla mida 29 */
+.cr .ls-tarjeta .cr-serie::after { content: ''; position: absolute; left: 0; right: 0; top: -7px; bottom: -7px; }   /* el toque llega a la mitad del aire entre series: una serie de un renglón (32 px) toca en 46 */
+/* 081: más aire arriba, abajo y entre las partes; cada serie en dos renglones y sus jugadas a un toque */
+.cr2 .c3-ficha-linea { margin-top: 24px; margin-bottom: 10px; }
+.cr2 .ls-tarjeta.ls-plana { padding: 18px 8px 16px; }
+.cr2 .ls-tarjeta .ls-linea { gap: 22px; }
+.cr2 .cr-l, .cr2 .cr-l em, .cr2 .cr-lado small { line-height: 17px; }
+.cr2 .cr-lado .cr-t + * { margin-top: -1px; }
+.cr2 .cr-sub { display: inline-flex !important; align-items: center; gap: 3px; }
+.cr2 .cr-chev { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s; }
+.cr2 .cr-ab .cr-chev { transform: rotate(180deg); }
+.cr2 .cr-ab .cr-lado > .cr-l:first-of-type, .cr2 .cr-ab .cr-izq > .cr-l:first-child { margin-top: 6px; }   /* las jugadas abiertas, un poco separadas del título */
+.cr2 .cr-der > .cr-l { margin-top: 0; }
+.cr2 .ls-tarjeta .ls-serie[aria-expanded="true"] .ls-marc:not(.ls-igual) { box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 10px rgba(29,79,143,.22); }
+.cr2 .ls-tarjeta .ls-serie[aria-expanded="true"] .ls-marc.ls-rival { box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 4px 10px color-mix(in oklab, var(--rc) 22%, transparent); }
+.cr2 .ls-tarjeta .ls-serie[aria-expanded="true"] .ls-marc.ls-igual { box-shadow: inset 0 0 0 1px rgba(11,27,51,.08); }
+.cr2 .cr-sub, .cr2 .cr-campo { max-width: 100%; overflow: hidden; }   /* así el achique de c3crCabe los ve cuando no caben */
+.cr2 .cr-sub svg, .cr2 .cr-campo svg { flex: none; }
+/* 082: la E final. Letra bastante más grande (título 12.5 → 14.5, renglones 11.5 → 13.5, marcador 18 → 20) y el mismo aire o más.
+   Las jugadas de cada serie siempre están, plegadas (0fr): el achique de c3crCabe las mide todas, así que abrir una no cambia ningún tamaño. */
+.cr-h .c3-ficha-linea { margin-top: 26px; }
+.cr-h .ls-tarjeta.ls-plana { padding: 20px 8px 18px; }
+.cr-h .ls-tarjeta .ls-linea { gap: 26px; }
+.cr-h .ls-tarjeta .ls-serie.cr-serie { grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); column-gap: 5px; }
+.cr-h .ls-tarjeta .ls-marc { min-width: 56px; max-width: 56px; height: 36px; border-radius: 12px; font-size: 20px; }
+.cr-h .ls-tarjeta .ls-marc.ls-igual { min-width: 54px; max-width: 54px; height: 28px; margin-top: 4px; font-size: 13.5px; }
+.cr-h .cr-lado { padding-top: 5px; }
+.cr-h .cr-lado .cr-t { height: 26px; gap: 5px; font: 800 calc(14.5px - var(--crd, 0px))/26px Inter; }
+.cr-h .cr-lado .ls-cara, .cr-h .cr-lado .ls-logo { width: 24px; height: 24px; }
+.cr-h .cr-lado .cr-t + * { margin-top: 0; }
+.cr-h .cr-lado small, .cr-h .cr-l, .cr-h .cr-l em, .cr-h .cr-campo { font-size: calc(13.5px - var(--crd, 0px)); line-height: 20px; }
+.cr-h .cr-chev { width: 12px; height: 12px; }
+.cr-h .cr-campo svg { width: 10px; height: 10px; }
+.cr-h .c3-ficha-linea .ls-tarjeta .ls-linea::before { top: 18px; bottom: 18px; }
+.cr-h .ls-tarjeta .ls-final { padding: 10px 16px; font: 800 14.5px/1 Inter; }
+/* plegar y desplegar: la caja de las jugadas va de 0 a su alto (grid 0fr → 1fr); la letra no cambia */
+.cr-h .cr-det { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; visibility: hidden; opacity: 0; width: 100%; }
+.cr-h .cr-det > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 1px; }
+.cr-h .cr-det.cr-si { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.cr-h .cr-det.cr-si:not(.cr-abre) > div { overflow: visible; }   /* abierta: el área de toque de «Verla en el campo» no se recorta */
+.cr-h .cr-izq .cr-det > div { align-items: flex-end; } .cr-h .cr-der .cr-det > div { align-items: flex-start; }
+.cr-h .cr-det > div > :first-child { margin-top: 8px; }
+.cr-h .cr-det .cr-campo { margin-top: 8px; }
+.cr-h .cr-det.cr-abre { animation: crAbre .28s cubic-bezier(.2, .7, .2, 1); }
+.cr-h .cr-det.cr-cierra { animation: crCierra .24s ease-in; }
+@keyframes crAbre { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes crCierra { from { grid-template-rows: 1fr; opacity: 1; visibility: visible; } to { grid-template-rows: 0fr; opacity: 0; visibility: hidden; } }
+.cr-h .cr-ab .cr-chev { transform: rotate(180deg); }
+.cr-h .cr-serie:has(.cr-abre) .cr-chev { animation: crFlecha .28s ease; }
+.cr-h .cr-serie:has(.cr-cierra) .cr-chev { animation: crFlecha .24s ease reverse; }
+@keyframes crFlecha { from { transform: rotate(0); } to { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .cr-h .cr-det.cr-abre, .cr-h .cr-det.cr-cierra, .cr-h .cr-chev { animation: none !important; } }
+@media (max-width: 350px) { .cr-h .ls-tarjeta .ls-serie.cr-serie { grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); column-gap: 5px; } .cr-h .ls-tarjeta .ls-marc { min-width: 52px; max-width: 52px; font-size: 18px; } .cr-h .ls-tarjeta .ls-marc.ls-igual { min-width: 48px; max-width: 48px; font-size: 12px; } .cr-h .cr-lado .ls-cara, .cr-h .cr-lado .ls-logo { width: 22px; height: 22px; } }
+/* 082: cada jugador lleva su flechita: así se ve que se toca, sin el texto de ayuda */
+@media (max-width: 350px) { .cr-h .jgs .pp { gap: 8px; } .cr-h .jgs .pp::after { margin-left: -7px !important; } }   /* a 320, «Jugador del partido» cabe en un renglón junto a la flechita */
+.cr-h .jgs .pp::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 2px 0 -2px; border: solid rgba(11,27,51,.38); border-width: 2px 2px 0 0; border-radius: 1px; transform: rotate(45deg); }
+.cr-h .cuerpo > .w[data-w="jgs"] { margin-top: 30px; }   /* sin rótulo, el mismo aire que con él */
+@media (max-width: 350px) { .cr-h .cr-lado .cr-t { font-size: calc(13.5px - var(--crd, 0px)); } .cr-h .cr-lado small, .cr-h .cr-l, .cr-h .cr-l em, .cr-h .cr-campo { font-size: calc(12.5px - var(--crd, 0px)); } }
+.cr-h .cr-l { gap: 3px; }
+/* 095: el motivo de una conversión fallida, en la crónica abajo y en chico */
+.cr-h .cr-l.cr-ld { margin-top: -2px; font-size: calc(12px - var(--crd, 0px)); color: var(--mut); }
+/* 097: los motivos, botones grandes con su icono, uno por renglón; «No se intentó» discreto; en la crónica el «+1» tachado */
+.hoja .c3-convno2 { display: grid; gap: 10px; }
+.hoja .c3-convno2 .op { display: flex; align-items: center; justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 22px; font: 800 18px/1.1 Inter; text-align: left; }
+.hoja .c3-convno2 .op .ic { width: 30px; height: 30px; flex: none; }
+.hoja .c3-saltar { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 20px; border-radius: 999px; font: 700 15px/1 Inter; color: var(--mut); }
+.hoja .c3-conv2 .cn { font: italic 900 30px/1 var(--disp); }
+.cr .cr-l em.cr-tacha { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--mut); }
+/* 099: los botones del motivo más altos (72 px) y el icono (36) centrado en la punta redonda: su centro a media altura del botón desde la orilla.
+   La hoja de Conversión sin el hueco entre «+1» y sus botones, y botones de 64 */
+.hoja .c3-convno3 { gap: 12px; }
+.hoja .c3-convno3 .op { min-height: 72px; padding: 0 22px 0 18px; gap: 16px; }
+.hoja .c3-convno3 .op .ic { width: 36px; height: 36px; border-radius: 12px; }
+.hoja .c3-conv3 .cf { grid-template-columns: 52px 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.hoja .c3-conv3 .op { height: 64px; min-height: 64px; }
+/* 101: con el cuarto motivo, «¿Por qué no entró?» no cabía en la altura fija de las hojas (392–430 px) y el último botón quedaba cortado: crece con lo que lleva, hasta el 88 % */
+html.bot .hoja:has(> .c3-convno3) { height: auto; }
+
+/* ====== el vidrio tintado (Iker, 25-nov): la ✕, la ✓, el «?» y el botón principal de las hojas; la cápsula clara de las yardas. El marcador de la barra se queda como estaba ====== */
+/* Vidrio tintado para Belugas · versión final (25-nov-2026, decisiones de Iker). Va DESPUÉS de hoja.css.
+   1. Vidrio tintado en la ✕ (.hb.no), la ✓ (.hb.si), el «?» (.hb.ayuda) y el botón principal de las hojas (.op.prim: Buena,
+      Pase soltado, Listo). El marcador de la barra se queda como antes, sin tinte (Iker: «me gusta más el de antes»).
+      Translúcido con el color del botón: deja pasar lo que pinta la hoja detrás (su desenfoque y el degradado), con canto de luz de
+      medio pixel, brillo arriba, sombra suave de su color, hover y presionado. Sin backdrop-filter propio: estos botones viven dentro
+      de la hoja, que ya es vidrio (nada de vidrio sobre vidrio, guía C2.2).
+      Intensidades elegidas: ✕ rojo tenue · ✓ azul medio · «?» tinta tenue · principal azul fuerte (texto de 17 px: pide 4.5:1).
+   2. La cápsula de yardas (ronda 3), al final. */
+
+.hb.no, .hb.si, .hb.ayuda, .op.prim {
+  --vt-a: .82; --vt-tx: #fff;                                        /* intensidad (alfa del tinte) y color del glifo: medio */
+  --vt-c1: 44,104,184; --vt-c2: 20,66,148; --vt-hondo: #163f75; --vt-claro: #cfe4ff;   /* azul: el --boton de la app, más claro arriba */
+  position: relative; isolation: isolate; color: var(--vt-tx);
+  background: linear-gradient(180deg, rgba(var(--vt-c1), calc(var(--vt-a) * .92)) 0%, rgba(var(--vt-c2), var(--vt-a)) 45%);   /* el tono claro solo arriba: el glifo queda sobre el hondo */
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.55),                             /* luz arriba */
+    inset 0 0 0 .5px rgba(255,255,255,.4),                           /* canto de luz fino */
+    inset 0 -1px 1px rgba(255,255,255,.12),                          /* rebote abajo, más débil */
+    0 8px 18px -8px rgba(var(--vt-c2), calc(var(--vt-a) * .7 + .1)),/* sombra suave de su color */
+    0 1px 3px rgba(11,27,51,.12);
+  transition: transform .18s cubic-bezier(.3,1.5,.5,1), box-shadow .18s, filter .18s;
+}
+/* brillo superior: discreto y arriba a la izquierda (una sola luz), sin franja que parezca botón de 2010 */
+.hb.no::before, .hb.si::before, .hb.ayuda::before, .op.prim::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(70% 55% at 28% 0%, rgba(255,255,255,.22), rgba(255,255,255,0) 100%),
+              linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0) 40%);
+}
+@media (hover: hover) { .hb.no:hover, .hb.si:hover, .hb.ayuda:hover, .op.prim:hover { filter: brightness(1.07) saturate(1.06); } }
+.hb.no:active, .hb.si:active, .hb.ayuda:active, .op.prim:active { transform: scale(.94); filter: brightness(.94);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 .5px rgba(255,255,255,.3), inset 0 2px 6px rgba(var(--vt-c2), .3), 0 3px 8px -5px rgba(var(--vt-c2), .5); }
+.hb.no:active::before, .hb.si:active::before, .hb.ayuda:active::before, .op.prim:active::before { opacity: .5; }
+.hb.no:focus-visible, .hb.si:focus-visible, .hb.ayuda:focus-visible, .op.prim:focus-visible { outline: 2px solid rgba(var(--vt-c2), .9); outline-offset: 3px; }
+.op.prim:disabled { filter: none; transform: none; }
+
+/* color: la ✕ en el --b-mal de la app; el «?» en neutro */
+.hb.no { --vt-c1: 196,48,40; --vt-c2: 143,29,20; --vt-hondo: #9b1c14; --vt-claro: #ffc2bc; }
+.hb.ayuda { --vt-c1: 64,84,112; --vt-c2: 11,27,51; --vt-hondo: #0b1b33; --vt-claro: #e6edf7; }
+/* intensidad: la ✕ y el «?» tenues, con el glifo del color hondo; el principal fuerte; la ✓ se queda en medio */
+.hb.no, .hb.ayuda { --vt-a: .22; --vt-tx: var(--vt-hondo); }
+.op.prim { --vt-a: .92; }
+
+/* sobre la hoja oscura (vertiente «noche», .c3h-d): el tinte sube a su tono luminoso, para que no se apague, y el tenue lleva el glifo claro */
+.c3h-d .hb.si, .c3h-d .op.prim { --vt-c1: 120,192,255; --vt-c2: 47,127,224; }
+.c3h-d .hb.no { --vt-c1: 255,128,118; --vt-c2: 214,58,48; }
+.c3h-d .hb.ayuda { --vt-c1: 236,242,250; --vt-c2: 170,184,204; }
+.c3h-d .hb.no, .c3h-d .hb.ayuda { --vt-tx: var(--vt-claro); }
+
+@media (prefers-reduced-transparency: reduce) {
+  .hb.no, .hb.si, .hb.ayuda, .op.prim { --vt-a: .96; --vt-tx: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb.no, .hb.si, .hb.ayuda, .op.prim { transition: none; } .hb.no:active, .hb.si:active, .hb.ayuda:active, .op.prim:active { transform: none; }
+}
+
+/* ---------- la cápsula de yardas (ronda 3): elegida por Iker la C, todo blanco con sombra ----------
+   De la vertiente noche se queda solo la FORMA: una cápsula alargada con − y + como circulitos en los extremos y el número en
+   medio, aquí en vidrio blanco. Los círculos se separan de la cápsula solo con una sombra suave. El número sigue en su azul;
+   +5, +10 y +20 siguen como hoy. La noche (.c3h-d) conserva su cápsula oscura. */
+.hoja.cuanto:not(.c3h-d) .rg-pmf { grid-template-columns: 68px minmax(0, 1fr) 68px; padding: 6px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.86), rgba(255,255,255,.58));   /* el relleno lechoso y la luz arriba de los botones de hoy */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.7), 0 8px 18px rgba(18,32,50,.09), 0 1px 3px rgba(18,32,50,.07); }
+.hoja.cuanto:not(.c3h-d) .rg-b { width: 68px; height: 68px; border-radius: 50%; background: #fff;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 10px rgba(18,32,50,.13), 0 1px 2px rgba(18,32,50,.09);
+  transition: transform .18s cubic-bezier(.3,1.5,.5,1), filter .18s; }
+.hoja.cuanto:not(.c3h-d) .rg-b:active { transform: scale(.92); filter: brightness(.96); }
+.hoja.cuanto:not(.c3h-d) .rg-v { font-size: 60px; line-height: 68px; }
+/* la hoja que solo enseña la jugada (TD que se guarda solo, .solo-ver) esconde − y +: ahí va el número suelto, sin cápsula */
+.hoja.cuanto.solo-ver:not(.c3h-d) .rg-pmf { background: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .hoja.cuanto:not(.c3h-d) .rg-b { transition: none; } .hoja.cuanto:not(.c3h-d) .rg-b:active { transform: none; } }
+</style>
+<link rel="stylesheet" href="anim/animaciones.css">
+<script src="campo/datos.js"></script>
+<script src="campo/campo3d.js"></script>
+<script src="anim/animaciones.js"></script>
 </head>
 <body>
 <div class="tel" id="tel"></div>
@@ -1183,8 +1651,8 @@ const porCampo = (k) => Object.fromEntries(PLANTEL.map((p) => [p.id, TEMP[p.id][
 const CATS = [['puntos', 'Puntos', 'pts', {}], ['td', 'TD', 'TD', {}], ['yds', 'Yardas', 'yd', {}], ['rec', 'Recepciones', 'rec', {}], ['band', 'Banderas', 'band.', {}]];
 // cómo se resume a cada quien en una línea
 const lineaDe = (x, qb) => { if (!x) return 'No jugó'; const o = [], pas = qb ? o : []; // al que no es QB sus pases van al final
-  if (x.att) pas.push(`${x.comp}/${x.att} pases`); if (x.intl) pas.push(`${x.intl} INT lanzada${x.intl > 1 ? 's' : ''}`); if (x.pyd) pas.push(`${x.pyd} yd${qb ? '' : ' de pase'}`); if (x.tdp) pas.push(`${x.tdp} TD de pase`); if (x.td) o.push(`${x.td} TD`); if (x.rec) o.push(`${x.rec} rec`); if (x.car) o.push(`${x.car} corrida${x.car > 1 ? 's' : ''}`); if (!qb && (x.ryd || x.ruyd)) o.push(`${(x.ryd || 0) + (x.ruyd || 0)} yd`);
-  if (x.band) o.push(`${x.band} bandera${x.band > 1 ? 's' : ''}`); if (x.intn) o.push(`${x.intn} INT`); if (x.sack) o.push(`${x.sack} sack${x.sack > 1 ? 's' : ''}`); if (x.tap) o.push(`${x.tap} pase${x.tap > 1 ? 's' : ''} tapado${x.tap > 1 ? 's' : ''}`); if (x.conv) o.push(`conv. +${x.conv}`);
+  if (x.att) pas.push(`${x.comp} de ${x.att} pases`); if (x.intl) pas.push(`${x.intl} INT lanzada${x.intl > 1 ? 's' : ''}`); if (x.pyd) pas.push(`${x.pyd} yd${qb ? '' : ' de pase'}`); if (x.tdp) pas.push(`${x.tdp} TD de pase`); if (x.td) o.push(`${x.td} TD`); if (x.rec) o.push(plural(x.rec, 'recepción', 'recepciones')); if (x.car) o.push(`${x.car} corrida${x.car > 1 ? 's' : ''}`); if (!qb && (x.ryd || x.ruyd)) o.push(`${(x.ryd || 0) + (x.ruyd || 0)} yd`);
+  if (x.band) o.push(`${x.band} bandera${x.band > 1 ? 's' : ''}`); if (x.intn) o.push(`${x.intn} INT`); if (x.sack) o.push(`${x.sack} sack${x.sack > 1 ? 's' : ''}`); if (x.tap) o.push(`${x.tap} pase${x.tap > 1 ? 's' : ''} tapado${x.tap > 1 ? 's' : ''}`); if (x.conv) o.push(`+${x.conv} de conversión`);
   return (qb ? o : o.concat(pas)).filter((s) => !/INT lanzada/.test(s)).slice(0, 2).join(' · ') || 'Sin jugadas'; };
 
 // la tarjeta de la temporada (22-nov): sus puntos, su lugar en el equipo, por partido y su mejor partido
@@ -1297,12 +1765,12 @@ const nav = () => { const on = TABS.indexOf(st.pant === 'marcar' ? '+' : tabDe(s
 const AGUA_PAD = 14; // lo que el lienzo sobresale de la píldora, para sombras y ondas
 const AGUA_VEL = 2.3; // la física corre 2.3 veces más rápido que la original: la gota llega y se asienta en ~0.45–0.5 s (Iker, 17-nov: a 3.5 se sentía demasiado rápida; a 1, lenta)
 const AGUA_FRAG = `precision highp float;
-uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uPill;uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];
+uniform vec2 uRes;uniform float uDpr;uniform float uTime;uniform vec4 uPill;uniform float uRad;uniform vec4 uBlob[6];uniform float uSy[6];uniform vec4 uRip[6];
 float sdRB(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float sdCap(vec2 p,vec4 B,float sy){p-=B.xy;p.y/=sy;p.x=max(abs(p.x)-B.z,0.);return(length(p)-B.w)*min(1.,sy);}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float dropD(vec2 p){float d=1e4;for(int i=0;i<6;i++){if(uBlob[i].w>.5){d=smin(d,sdCap(p,uBlob[i],uSy[i]),13.);}}return d;}
-float pillD(vec2 p){vec2 h=uPill.zw*.5;return sdRB(p-uPill.xy-h,h,h.y);}
+float pillD(vec2 p){vec2 h=uPill.zw*.5;return sdRB(p-uPill.xy-h,h,min(uRad,h.y));}
 float lens(float d,float w){float t=clamp(-d/w,0.,1.);return sqrt(1.-(1.-t)*(1.-t));}
 float waves(vec2 p){float w=0.;for(int i=0;i<6;i++){vec4 R=uRip[i];if(R.w>0.){float x=length(p-R.xy)-R.z*240.;w+=R.w*exp(-R.z*1.7)*sin(x*.3)*exp(-x*x/700.);}}
  return w+sin(p.x*.05+uTime*1.2)*.45+sin(p.x*.13-uTime*.85+p.y*.2)*.25;}
@@ -1337,7 +1805,7 @@ function aguaGL(cv) {
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const u = {}; ['uRes', 'uDpr', 'uTime', 'uPill', 'uBlob', 'uSy', 'uRip'].forEach((n) => { u[n] = gl.getUniformLocation(pr, n); });
+  const u = {}; ['uRes', 'uDpr', 'uTime', 'uPill', 'uRad', 'uBlob', 'uSy', 'uRip'].forEach((n) => { u[n] = gl.getUniformLocation(pr, n); });
   return { gl, u };
 }
 function aguaDibuja() {
@@ -1345,7 +1813,7 @@ function aguaDibuja() {
   if (s.glc) {
     const { gl: g, u } = s.glc, head = s.lead === 0 ? s.a : s.b, tail = s.lead === 0 ? s.b : s.a, blobs = new Float32Array(24), sy = new Float32Array(6).fill(1), rips = new Float32Array(24);
     g.viewport(0, 0, g.drawingBufferWidth, g.drawingBufferHeight);
-    g.uniform2f(u.uRes, s.w + AGUA_PAD * 2, s.h + AGUA_PAD * 2); g.uniform1f(u.uDpr, Math.min(devicePixelRatio || 1, 2)); g.uniform1f(u.uTime, s.time); g.uniform4f(u.uPill, AGUA_PAD, AGUA_PAD, s.w, s.h);
+    g.uniform2f(u.uRes, s.w + AGUA_PAD * 2, s.h + AGUA_PAD * 2); g.uniform1f(u.uDpr, Math.min(devicePixelRatio || 1, 2)); g.uniform1f(u.uTime, s.time); g.uniform4f(u.uPill, AGUA_PAD, AGUA_PAD, s.w, s.h); g.uniform1f(u.uRad, parseFloat(getComputedStyle(s.nav).borderRadius) || 999);   // 086: la orilla del vidrio con el radio real de la barra (antes, siempre píldora: con otra esquina salían dos contornos)
     blobs.set([head.x, T.cy, s.q * (1 - 0.25 * thin), T.r * (1 - 0.12 * thin), tail.x, T.cy, s.q * (1 - 0.8 * thin), T.r * (1 - 0.5 * thin)], 0);
     sy[0] = sy[1] = s.sy.s; s.sats.slice(0, 4).forEach((d, i) => blobs.set([d.x, d.y, 0, d.r], 8 + i * 4));
     s.rips.slice(-6).forEach((p, i) => rips.set([p.x, p.y, p.age, p.amp], i * 4));
@@ -1493,7 +1961,7 @@ function inicio1() {
 // [qué pasó, nombre en el botón, lo que dice abajo (solo en los 4 grandes), la pregunta de quién, nombre largo para «Cambiar qué pasó» (opcional)]
 const RES = {
   O: [['pase', 'Pase completo', 'Luego quién la atrapó', '¿Quién la atrapó?'], ['corrida', 'Corrida', 'Luego quién corrió', '¿Quién corrió?'], ['incompleto', 'Incompleto', 'Pase soltado o mal pase', '¿Para quién era el pase?'], ['parada', 'Jugada detenida', 'Se guarda al tocarlo', '¿A quién detuvieron?'], ['int', 'Intercepción lanzada', 'La interceptó el rival', '¿Quién la lanzó?'], ['pick6c', 'Pick 6 en contra', 'Intercepción regresada a TD', '¿Quién la lanzó?'], ['castigo', 'Castigo', 'A favor o en contra', null], ['sackr', 'Sack recibido', 'Se guarda al tocarlo', '¿Quién recibió el sack?'], ['safetyc', 'Safety en contra', '+2 del rival', '¿Quién tenía el balón?']],
-  D: [['bandera', 'Bandera quitada', 'Luego quién', '¿Quién quitó la bandera?'], ['tapado', 'Pase tapado', 'Pase defendido', '¿Quién lo tapó?'], ['intn', 'Intercepción', 'Balón recuperado', '¿Quién interceptó?'], ['sack', 'Sack', 'Al QB detrás de la línea', '¿Quién hizo el sack?'], ['pick6', 'Pick 6', 'Intercepción regresada a TD', '¿Quién la regresó?'], ['safety', 'Safety a favor', '+2 de Belugas', '¿Quién hizo el safety?'], ['castigo', 'Castigo', 'A favor o en contra', null]],
+  D: [['bandera', 'Bandera quitada', 'Luego quién', '¿Quién la quitó?'], ['tapado', 'Pase tapado', 'Pase defendido', '¿Quién lo tapó?'], ['intn', 'Intercepción', 'Balón recuperado', '¿Quién interceptó?'], ['sack', 'Sack', 'Al QB detrás de la línea', '¿Quién hizo el sack?'], ['pick6', 'Pick 6', 'Intercepción regresada a TD', '¿Quién la regresó?'], ['safety', 'Safety a favor', '+2 de Belugas', '¿Quién hizo el safety?'], ['castigo', 'Castigo', 'A favor o en contra', null]],
 };
 // ícono de cada resultado (intercepción nuestra usa el mismo glifo que la de ellos)
 const ICO_DE = {intn: 'int', sackr: 'sack', pick6c: 'int', presion: 'tapado', fallo: 'tapado'};
@@ -1796,7 +2264,7 @@ const anotFicha = (g) => { let nos = 0, ellos = 0;
     const riv = !e.nos, y = ydDe(j), que = { td: 'TD', tdr: 'TD', pick6: 'Pick 6', pick6c: 'Pick 6' }[j.k] || 'Safety';
     // la regla de textos (22-nov): «Pase de Mau · 12 yd», «Corrida · 20 yd», el rival con su nombre corto
     return { id: riv ? null : j.id, riv, nos, ellos, tit: `${que} de ${riv ? R(g.rival).nombre : nom(j.id)}`,
-      como: j.k !== 'td' ? '' : `${j.qb ? `Pase de ${nom(j.qb)}` : 'Corrida'}${y > 0 ? ` · ${y} yd` : ''}`,
+      como: j.k !== 'td' ? '' : `${j.qb ? `Pase de ${nom(j.qb)}` : 'Corrida'}`,
       cv: j.conv && j.conv[1] ? `+${j.conv[0]}${!riv && j.convId ? ` de ${nom(j.convId)}` : ''}` : '' }; }).filter(Boolean); };
 const anotaciones = (g) => { const r = R(g.rival), l = anotFicha(g), txt = (a) => `<div><b>${a.tit}</b>${a.como ? `<small>${a.como}</small>` : ''}${a.cv ? `<small class="cv">${a.cv}</small>` : ''}</div>`;
   return l.length ? `<div class="card an2">${l.map((a) => `<div class="r${a.riv ? ' riv' : ''}">${a.riv ? '<span></span>' : `<button class="l n" data-a="jugp" data-v="${a.id}">${foto(P(a.id))}${txt(a)}</button>`}<span class="mc num">${a.riv ? `<i>${a.nos}</i>–${a.ellos}` : `${a.nos}–<i>${a.ellos}</i>`}</span>${a.riv ? `<div class="l">${rlogo(r)}${txt(a)}</div>` : ''}</div>`).join('')}</div>` : '<div class="card"><div class="pp">Sin anotaciones</div></div>'; };
@@ -1849,11 +2317,11 @@ function partido() {
   // el partido en 4 números (22-nov): cada uno contra la temporada; se tocan y brincan a su área de Métricas
   const cuadro = (tit, v, de, tempo, area, lt, mal, linea = tempo) => `<button${sel({ t: tit, v: de ? `${v} de ${de} (${pct(v, de)}%)` : v, s: linea, l: ['metir', area], lt })}><span>${tit}</span><strong class="num${mal ? ' mal' : ''}">${v}${de ? ` <i>de ${de}</i>` : ''}</strong><em>${tempo}</em></button>`;
   const g4 = `<div class="card"><div class="g4" data-grupo>${cuadro('Series con TD', c.seriesTD, c.seriesO, `temporada ${pct(ct.seriesTD, ct.seriesO)}%`, 'ataque', 'Ver Ataque')}${cuadro('Series paradas', c.fren, c.seriesD, `temporada ${pct(ct.fren, ct.seriesD)}%`, 'defensa', 'Ver Defensa')}
-    ${cuadro('El balón', conSigno(bal), 0, `temporada ${conSigno(ct.rob - ct.perd)}`, '', 'Ver El balón', bal < 0, `${plural(c.rob, 'robado')} · ${plural(c.perd, 'perdido')} · temporada ${conSigno(ct.rob - ct.perd)}`)}${cuadro('Completos', c.comp, c.att, `temporada ${pct(ct.comp, ct.att)}%`, 'qb', 'Ver QB')}</div></div>`;
+    ${cuadro('El balón', conSigno(bal), 0, `${plural(c.rob, 'robado')} · ${plural(c.perd, 'perdido')}`, '', 'Ver El balón', bal < 0, `${plural(c.rob, 'robado')} · ${plural(c.perd, 'perdido')} · temporada ${conSigno(ct.rob - ct.perd)}`)}${cuadro('Completos', c.comp, c.att, `temporada ${pct(ct.comp, ct.att)}%`, 'qb', 'Ver QB')}</div></div>`;
   return `<div class="pant"><div class="cuerpo">${est()}<div class="fila-v vuelta">${volver()}${btnCompartir(g.id)}</div>
   ${cabeza}
   ${widget('anot', 'Anotaciones', anotaciones(g))}
-  ${widget('jgs', 'Jugadores<small>toca a uno para ver su partido</small>', `<div class="card jgs">${ids.map((id, i) => { const x = g.st[id], p = P(id), mvp = !i && puntosDe(x) > 0;
+  ${widget('jgs', 'Jugadores', `<div class="card jgs">${ids.map((id, i) => { const x = g.st[id], p = P(id), mvp = !i && puntosDe(x) > 0;
     return `<button class="pp${mvp ? ' mvp' : ''}" data-a="jugp" data-v="${id}">${foto(p)}<div>${mvp ? '<span class="eti">Jugador del partido</span>' : ''}<b class="corta">${p.nombre}</b><small class="corta" style="display:block">${lineaDe(x, qbDe(g) === id)}</small></div><div class="der"><strong class="num">${puntosDe(x)}</strong><small>pts</small></div></button>`; }).join('') || '<div class="pp">Sin jugadas por jugador</div>'}</div>`)}
   ${widget('g4', 'El partido en 4 números', g4)}
   ${c.lista.length ? widget('conex', 'Conexiones', `<div class="card">${conexiones(c.lista.slice(0, 4))}</div>`) : ''}
@@ -1995,13 +2463,13 @@ function hoja() {
   if (st.hoja === 'quien') {
     const x = [...RES.O, ...RES.D, ['td', '', '', '¿Quién anotó?']].find((y) => y[0] === st.sel);
     const td = st.sel === 'td', pasa = st.sel === 'pase' || (td && !st.corre), q = lanzo();
-    // TD: ya se escogió pase o corrida en «¿Cómo fue el TD?»; el de pase deja cambiar quién lanzó
+    // TD: entra como de pase del QB; «Lanzó · Cambiar» deja cambiar quién lanzó o que fue corrida
     const lz = pasa ? campoLanzo(q, 'jugada') : '';
-    const tit = st.sel === 'incompleto' ? '¿Quién soltó el pase?' : td ? (st.corre ? 'TD por corrida: ¿quién anotó?' : 'TD de pase: ¿quién la atrapó?') : x[3];
+    const tit = st.sel === 'incompleto' ? '¿Quién soltó el pase?' : td ? '¿Quién anotó?' : x[3];
     h = `${barra(`<h3>${tit}</h3>`, 'cerrar')}${lz}${pjsRecientes(st.partido.lado, 'quien', pasa ? q : null)}`;
   }
   // pase incompleto: solo castiga si se le cayó (al que la soltó); el mal pase o el que no se podía agarrar no le quita a nadie, tampoco al QB
-  if (st.hoja === 'inc') h = '<div class="ops"><button class="op prim" data-a="inc" data-v="cayo">Pase soltado (era atrapable)</button><button class="op" data-a="inc" data-v="mal">Mal pase o no atrapable</button></div>';
+  if (st.hoja === 'inc') h = '<h3>Incompleto</h3><div class="ops"><button class="op prim" data-a="inc" data-v="cayo">Pase soltado (era atrapable)</button><button class="op" data-a="inc" data-v="mal">Mal pase o no atrapable</button></div>';
   if (st.hoja === 'como') h = '<h3>¿Cómo fue el TD?</h3><div class="ops dos"><button class="op prim" data-a="como" data-v="pase">Pase</button><button class="op prim" data-a="como" data-v="corrida">Corrida</button></div>';
   if (st.hoja === 'qb') { const deJugada = st.qbDe !== 'partido', cur = st.qbDe === 'corrige' ? (st.partido.jugadas[st.edita] || {}).qb : deJugada ? lanzo() : st.partido.qb;
     // el del partido: arriba a la derecha, cómo funciona la app (para quien agarra un celular que ya tiene todo)
@@ -2032,11 +2500,18 @@ function hoja() {
   }
   if (st.hoja === 'conv') {
     const c = st.conv, j = c && porUid(c.uid);
-    if (j && c.paso) { const q = lanzo();
+    // la conversión: «+1» y «+2» con «Entró» y «No entró»; la fallida pregunta «¿Por qué no entró?» con cuatro motivos y su icono, y a quién solo cuando hace falta
+    if (j && c.paso === 'quien3') h = `<h3>${({ cayo: '¿A quién se le cayó?', tapado: '¿Quién la tapó?', int: '¿Quién la interceptó?', bandera: ['tdr', 'pick6c'].includes(j.k) ? '¿Quién le quitó la bandera?' : '¿A quién se la quitaron?' })[c.mot] || '¿Quién?'}</h3>${pjsRecientes(j.lado, 'convnoq', null)}`;
+    else if (j && c.paso === 'no') { const suya = ['tdr', 'pick6c'].includes(j.k), CAYO = ['#8a97a8', '<ellipse class="f" cx="12" cy="8.5" rx="5.2" ry="3.4" transform="rotate(-25 12 8.5)"/><path d="M12 13.5V21M8.8 17.8 12 21l3.2-3.2"/>'];
+      const ico = (x) => { const [cl, d] = Array.isArray(x) ? x : ICONOS_C[x]; return `<span class="ic relleno" style="--c:${cl}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></span>`; };
+      const M = suya ? [['incompleto', 'Mal pase', 'incompleto'], ['tapado', 'Pase tapado', 'tapado'], ['int', 'Intercepción', 'int'], ['bandera', 'Le quitamos la bandera', 'bandera']]
+        : [['cayo', 'Se le cayó', CAYO], ['incompleto', 'Mal pase', 'incompleto'], ['int', 'Intercepción', 'int'], ['bandera', 'Le quitaron la bandera', 'bandera']];   // la bandera: atrapó o corrió, pero no llegó
+      h = `<h3>¿Por qué no entró?</h3><div class="c3-convno2 c3-convno3">${M.map(([k, t, i]) => `<button class="op" data-a="convno" data-v="${k}">${ico(i)}<span>${t}</span></button>`).join('')}</div>`; }
+    else if (j && c.paso) { const q = lanzo();
       h = `<h3>¿Quién la atrapó?</h3>${campoLanzo(q, 'conv')}${pjsRecientes(j.lado, 'convq', q)}`; }
     else if (j) h = `<h3>${['tdr', 'pick6c'].includes(j.k) ? `Conversión de ${r.corto}` : 'Conversión'}</h3>
-      <div class="convf">${[1, 2].map((n) => `<div class="cf"><div class="cn">De ${n}</div><button class="op prim" data-a="conv" data-v="${n}-1">Buena</button><button class="op" data-a="conv" data-v="${n}-0">Fallida</button></div>`).join('')}</div>
-      <div class="ops" style="margin-top:4px"><button class="op sec" data-a="conv" data-v="0">No se intentó</button></div>`;
+      <div class="convf c3-conv2 c3-conv3">${[1, 2].map((n) => `<div class="cf"><div class="cn">+${n}</div><button class="op prim" data-a="conv" data-v="${n}-1">Entró</button><button class="op" data-a="conv" data-v="${n}-0">No entró</button></div>`).join('')}</div>
+      <button class="c3-saltar" data-a="conv" data-v="0">No se intentó</button>`;
   }
   if (st.hoja === 'ayuda') h = `<h3>Ajustes</h3>
     <button class="aj-fila" data-a="tour"><span>${AYUDA_SVG}</span>Cómo funciona la app<em>›</em></button>
@@ -2148,7 +2623,7 @@ const CON_NOMBRE = ['pase', 'corrida', 'incompleto', 'parada', 'buena', 'bandera
 const LANZA = ['pase', 'incompleto', 'int']; // jugadas con lanzador (el QB del partido por omisión)
 const YARDAS = ['pase', 'corrida', 'sackr', 'td']; // las que preguntan «¿Cuánto avanzó?» en ataque
 // en defensa solo la bandera: cuánto avanzaron ellos (si quedó en 0 o menos, +1 extra al que la quitó)
-const conYardas = (j) => (j.lado === 'O' ? YARDAS.includes(j.k) : j.k === 'bandera');
+const conYardas = (j) => j.lado === 'O' && YARDAS.includes(j.k);
 const pregunta = (k) => ([...RES.O, ...RES.D, ['td', '', '', '¿Quién anotó?'], ['presion', '', '', '¿Quién hizo la presión?']].find((y) => y[0] === k) || [])[3] || '¿Quién?';
 const recientes = (lado) => { const v = new Set(); [...st.partido.jugadas].reverse().forEach((j) => { if (j.lado === lado && j.id && st.van.includes(j.id) && !borrada(st.partido, j)) v.add(j.id); }); st.van.forEach((id) => v.add(id)); return [...v].sort((a, b) => otroLado(a, lado) - otroLado(b, lado)); };
 // en su ficha cada jugador es de Ataque (O), de Defensa (D) o de los dos (sin lado, ''): los del otro lado al final (en el aviso de arriba, por ejemplo)
@@ -2158,7 +2633,7 @@ const fmtYd = (y) => (y > 0 ? '+' : '') + y;
 const TXT = { pase: (n) => `pase a ${n}`, corrida: (n) => `corrida de ${n}`, incompleto: (n) => (n ? `pase incompleto para ${n}` : 'pase incompleto, mal pase'), parada: (n) => (n ? `${n} detenido` : 'jugada detenida'), buena: (n) => `buena jugada de ${n}`, bandera: (n) => `bandera quitada por ${n}`, tapado: (n) => `pase tapado por ${n}`, presion: (n) => `presión de ${n}, incompleto`, fallo: () => 'pase incompleto', intn: (n) => `intercepción de ${n}`, sack: (n) => `sack de ${n}`, safety: (n) => `safety de ${n}` };
 // n: qué tan corto (revisión, 22-nov: el aviso y las listas van en un renglón sin cortar lo que importa, las yardas y la conversión): 0 completo;
 // 1 sin quién lanzó ni «en su zona» y la conversión como «+1 de Rodrigo»; 2 además sin quién atrapó la conversión
-function textoDe(j, n = 0) {
+function textoDe0(j, n = 0) {
   const c = j.conv, riv = ['tdr', 'pick6c'].includes(j.k);
   const cv = !c ? '' : n ? (c[1] ? ` · +${c[0]}${n < 2 && !riv && j.convId ? ` de ${nom(j.convId)}` : ''}` : ` · +${c[0]} fallida`) : !c[1] ? ` · conversión de ${c[0]} fallida` : riv ? ` + ${c[0]}` : ` + ${c[0]} (atrapó ${nom(j.convId)})`;
   if (j.k === 'castigo') return `castigo ${j.v === 'favor' ? 'a favor' : 'en contra'}`;
@@ -2195,7 +2670,7 @@ function rehacer0(p) {
   p.jugadas = p.jugadas.filter((j) => !borrada(p, j)).sort((a, b) => a.t - b.t);
   const ev = p.cambios.slice().sort((a, b) => a.t - b.t);
   let nos = 0, ellos = 0, down = 1, lado = 'O', spot = 5, primera = false, sabe = true, e = 0, ns = 0, usada = false;
-  const serie = (l) => { lado = l; down = 1; spot = 5; primera = false; sabe = true; if (usada) { ns++; usada = false; } };
+  const serie = (l, en) => { lado = l; down = 1; spot = en == null ? 5 : Math.max(1, Math.min(CAMPO - 1, l === 'O' ? en : CAMPO - en)); primera = spot >= PRIMERA; sabe = en !== null; if (usada) { ns++; usada = false; } };
   p.jugadas.forEach((j, i) => {
     while (e < ev.length && ev[e].t <= j.t) serie(ev[e++].lado);
     if (j.lado !== lado) serie(j.lado);
@@ -2211,9 +2686,9 @@ function rehacer0(p) {
       const cs = lado === 'O' ? 5 : -5, dy = j.k === 'castigo' ? (j.v === 'favor' ? cs : -cs) : conYardas(j) ? j.yd : lado === 'D' && j.k === 'sack' ? null : 0;
       if (dy == null) sabe = false; else spot = Math.max(1, Math.min(CAMPO - 1, spot + dy));
     }
-    const pd = pdDe(j); if (pd) primera = true;
+    j.cruza = !f.cambia && lado === 'O' && j.antes.sabe && sabe && !primera && j.antes.spot < PRIMERA && spot >= PRIMERA; const pd = pdDe(j) || j.cruza; if (pd) primera = true;
     j.txt = textoDe(j); j.alt = [textoDe(j, 1), textoDe(j, 2)]; // las versiones cortas, para donde el texto entero no cabe en un renglón
-    if (f.cambia) serie(lado === 'O' ? 'D' : 'O');
+    if (f.cambia) serie(lado === 'O' ? 'D' : 'O', ['int', 'intn'].includes(j.k) ? j.en : undefined);
     else if (f.serie || f.reinicia) serie(lado); // pick 6 (nuestro o de ellos): después de la conversión patean y el mismo lado empieza en su 5
     else if (pd) down = 1;
     else if (!f.mismoDown) down = (down % 4) + 1;
@@ -2293,7 +2768,7 @@ function juegoDe(p) {
     if (j.k === 'sackr') { s(j.id || qb0, 'sackr'); if (y != null && y < 0) s(j.id || qb0, 'skyd', -y); } // el sack resta sus yardas
     if (j.k === 'safetyc') s(j.id, 'safc');
     if (['pase', 'corrida', 'td'].includes(j.k) && y != null) s(j.id, j.k === 'pase' || pasTD ? 'ryd' : 'ruyd', y);
-    if (pdDe(j)) prim++;
+    if (pdDe(j) || j.cruza) prim++;
     if (pdEllos(j)) primEllos++;
     if (j.k === 'td' || j.k === 'pick6') { s(j.id, 'td'); if (pasTD) s(j.qb, 'tdp'); if (j.k === 'pick6') s(j.id, 'intn'); tds.push([j.id, pasTD ? 'pase' : j.k === 'td' ? 'corrida' : null, pasTD ? j.qb : null, j.conv && j.conv[1] ? [j.convId, j.conv[0]] : null]);
       if (j.conv) { convs[1]++; if (j.conv[1]) { convs[0]++; s(j.convId, 'conv', j.conv[0]); s(j.convQb || qb0, 'convp', j.conv[0]); } } }
@@ -2370,8 +2845,8 @@ const esHoy = (t) => new Date(t).toDateString() === new Date().toDateString();
 const viejo = (p) => !esHoy(p.inicio) && Date.now() - p.inicio > 6 * 3600e3; // un partido de otro día
 const fechaDe = (t) => (esHoy(t) ? 'Hoy' : new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', ''));
 // el partido como viaja y como se guarda: solo lo que se marcó (el marcador y lo demás se cuentan de nuevo con rehacer)
-const aEnviar = (p) => ({ id: p.id, inicio: p.inicio, dia: p.dia, rival: p.rival, van: p === st.partido ? st.van : p.van || [], qb: p.qb, metaVer: p.metaVer, cambios: p.cambios || [], borradas: p.borradas || {}, terminado: !!p.terminado, terminadoVer: p.terminadoVer || 0,
-  aparatos: { [APARATO]: Date.now(), ...p.aparatos }, jugadas: p.jugadas.map(({ uid, t, ver, viva, k, id, v, conv, convId, convQb, qb, yd, drop, pd, unica, lado, por }) => ({ uid, t, ver, viva, k, id, v, conv, convId, convQb, qb, yd, drop, pd, unica, lado, por })) });
+const aEnviar = (p) => ({ id: p.id, inicio: p.inicio, dia: p.dia, rival: p.rival, van: p === st.partido ? st.van : p.van || [], qb: p.qb, metaVer: p.metaVer, cambios: p.cambios || [], borradas: p.borradas || {}, terminado: !!p.terminado, terminadoVer: p.terminadoVer || 0, mitadT: p.mitadT || 0,
+  aparatos: { [APARATO]: Date.now(), ...p.aparatos }, jugadas: p.jugadas.map(({ uid, t, ver, viva, k, id, v, conv, convId, convQb, convNo, convNoId, qb, yd, drop, pd, unica, lado, por, en }) => ({ uid, t, ver, viva, k, id, v, conv, convId, convQb, convNo, convNoId, qb, yd, drop, pd, unica, lado, por, en })) });
 // dos copias del mismo partido: cada jugada queda en su versión más nueva, lo borrado no regresa (salvo que se haya
 // restaurado después) y rival, quiénes van, QB y «terminado» son del último que los cambió
 function juntar(a, b) {
@@ -2774,13 +3249,20 @@ const A = {
   tdr: () => { st.sel = 'tdr'; st.lanzo = null; const j = guarda({ k: 'tdr' }); abrirConv(j); },
   conv: (v) => {
     const c = st.conv, j = c && porUid(c.uid); if (!j) { st.hoja = null; return; }
-    if (v === '0') { st.hoja = null; corrige(j, (x) => { x.conv = null; x.convId = null; }, 'Guardado'); return; }
+    if (v === '0') { st.hoja = null; corrige(j, (x) => { x.conv = null; x.convId = null; x.convNo = null; x.convNoId = null; }, 'Guardado'); return; }
     const [n, entro] = v.split('-').map(Number);
     // nuestra conversión que entró: falta quién la atrapó (siempre es pase), en la misma hoja
     if (entro && !['tdr', 'pick6c'].includes(j.k)) { c.paso = n; return; }
-    st.hoja = null; corrige(j, (x) => { x.conv = [n, entro]; x.convId = null; }, 'Guardado');
+    if (!entro) { c.paso = 'no'; c.n = n; return; }   // fallida: ¿por qué no entró?
+    st.hoja = null; corrige(j, (x) => { x.conv = [n, entro]; x.convId = null; x.convNo = null; x.convNoId = null; }, 'Guardado');
   },
-  convq: (id) => { const c = st.conv, j = c && porUid(c.uid); st.hoja = null; if (!j) return; const n = c.paso; corrige(j, (x) => { x.conv = [n, 1]; x.convId = id || null; x.convQb = lanzo(); }, 'Guardado'); st.lanzo = null; },
+  // el motivo de la fallida: «Se le cayó» y la bandera preguntan a quién; en la del rival, también quién de los nuestros la tapó o la interceptó.
+  // Mal pase o intercepción nuestros: quién lanzó es el QB, sin otro toque
+  convno: (v) => { const c = st.conv, j = c && porUid(c.uid); if (!j) { st.hoja = null; return; }
+    const suya = ['tdr', 'pick6c'].includes(j.k); if (v === 'cayo' || v === 'bandera' || (suya && (v === 'tapado' || v === 'int'))) { c.paso = 'quien3'; c.mot = v; return; }
+    st.hoja = null; corrige(j, (x) => { x.conv = [c.n, 0]; x.convId = null; x.convNo = v; x.convNoId = !suya ? lanzo() : null; }, 'Guardado'); },
+  convnoq: (id) => { const c = st.conv, j = c && porUid(c.uid); st.hoja = null; if (!j) return; corrige(j, (x) => { x.conv = [c.n, 0]; x.convId = null; x.convNo = c.mot; x.convNoId = id || null; }, 'Guardado'); },
+  convq: (id) => { const c = st.conv, j = c && porUid(c.uid); st.hoja = null; if (!j) return; const n = c.paso; corrige(j, (x) => { x.conv = [n, 1]; x.convId = id || null; x.convQb = lanzo(); x.convNo = null; x.convNoId = null; }, 'Guardado'); st.lanzo = null; },   // 099: si antes se marcó fallida, se borra su motivo
   rgok: () => { const c = st.cuanto; ponerYardas(c ? c.yd : 0); },
   sinyd: () => { const c = st.cuanto; st.cuanto = null; st.hoja = null; trasYardas(c && porUid(c.uid)); },
   // corregir cualquier jugada tocando su renglón: no se borra nada hasta escoger qué cambia
@@ -2792,7 +3274,7 @@ const A = {
   cqp: () => { st.hoja = 'cqp'; },
   cqpya: (v) => {
     const j = st.partido.jugadas[st.edita], [k, cv] = v.split(':');
-    corrige(j, (x) => { const era = x.k; x.k = k; if (k === 'castigo') x.v = cv; if (!['td', 'pick6', 'tdr', 'pick6c'].includes(k)) { x.conv = null; x.convId = null; x.convQb = null; } if (!CON_NOMBRE.includes(k)) x.id = null; if (!conYardas(x)) x.yd = null; if (k !== 'incompleto') x.drop = false; if (!['pase', 'corrida', 'bandera'].includes(k)) x.pd = false; if (k === 'td' && era === 'corrida') x.qb = null; // la corrida que acabó en TD es TD corriendo, no de pase
+    corrige(j, (x) => { const era = x.k; x.k = k; if (k === 'castigo') x.v = cv; if (!['td', 'pick6', 'tdr', 'pick6c'].includes(k)) { x.conv = null; x.convId = null; x.convQb = null; x.convNo = null; x.convNoId = null; } if (!CON_NOMBRE.includes(k)) x.id = null; if (!conYardas(x)) x.yd = null; if (k !== 'incompleto') x.drop = false; if (!['pase', 'corrida', 'bandera'].includes(k)) x.pd = false; if (k === 'td' && era === 'corrida') x.qb = null; // la corrida que acabó en TD es TD corriendo, no de pase
     else if (['int', 'pick6c', 'pase', 'incompleto', 'td'].includes(k)) x.qb = x.qb || st.partido.qb; else x.qb = null; });
     st.hoja = ['td', 'pick6'].includes(k) ? null : CON_NOMBRE.includes(k) && !SIN_QUIEN.includes(k) && !j.id ? 'corrige' : null;
     if (['td', 'pick6', 'tdr', 'pick6c'].includes(k)) abrirConv(j);
@@ -2989,6 +3471,296 @@ let onbTras = () => {};
   if (!visto()) setTimeout(() => { if (st.pant === 'inicio' && !st.hoja) empieza(); }, 1300);
 })();
 // ---------- al abrir: lo guardado en el teléfono primero (sirve sin señal), luego la nube ----------
+// ====== el campo 3D al marcar, Marcar al pulgar, la intercepción, el medio tiempo, «Lo que pasó» y la crónica del partido (Iker, 24 al 29-nov) ======
+// La hoja «¿Cuánto avanzó?» es la plataforma del campo 3D (campo/campo3d.js) y la jugada la dibuja el módulo de animaciones (anim/animaciones.js).
+// hojaCuanto y montarCuanto reemplazan a las de arriba por ir después. El CSS cuelga de estas clases: Marcar «Pulgar» (bot), las hojas cortas con
+// los botones abajo y más altos (hb-a), el logo de fondo en el Touchdown (td-logo), las Anotaciones nuevas (anot-nueva) y la crónica del partido (cr cr-h cr2)
+document.documentElement.classList.add('bot', 'hb-a', 'td-logo', 'anot-nueva', 'cr', 'cr-h', 'cr2');
+document.documentElement.style.setProperty('--c3-logo-nos', `url(${LOGO})`);
+// el Campo L con su ángulo nuevo (Iker, 25-nov), render de Blender
+const c3cfg = () => ({ vista: 'c', dibujo: 'render' });
+let c3 = null, c3caja = null, c3uid = null, c3anim = null, c3ov = null;
+const c3donde = (s) => (s >= CAMPO ? 'la zona de anotación' : s === PRIMERA ? 'media cancha' : s < PRIMERA ? `nuestra ${s}` : `su ${CAMPO - s}`);
+const c3jug = (id) => { const p = id && P(id); return p ? { nombre: p.nombre, cara: p.cara } : id ? { nombre: nom(id) } : null; };
+// lo que la hoja le pasa al campo: de dónde sale, límites, a dónde hay que llegar y quién lanza y quién atrapa o corre
+function c3datos(j, c) {
+  if (c.punto) { const r = R(HOY); return { spot: 0, yd: c.yd, lo: 1, hi: CAMPO - 1, punto: true, tipo: 'corrida', meta: null, pasador: null, rival: j.k === 'int', jugador: j.k === 'int' ? { nombre: r.nombre, cara: r.logo } : c3jug(j.id) }; }
+  const a = antesDe(j), td = j.k === 'td', sabe = a === j.antes;
+  return { spot: td ? 0 : a.spot, yd: c.yd, modo: td ? 'td' : '', tipo: td ? (j.qb ? 'pase' : 'corrida') : j.k,
+    lo: td ? 1 : sabe ? Math.max(-12, 1 - a.spot) : -20, hi: td ? CAMPO : j.k === 'sackr' ? 0 : sabe ? CAMPO - a.spot : 35,
+    meta: !td && sabe && !a.primera && a.spot < PRIMERA ? PRIMERA : null, pasador: j.qb && j.k !== 'sackr' ? c3jug(j.qb) : null, jugador: c3jug(j.id) };
+}
+// sin renglón de texto bajo el campo: el campo ya lo dice. El Touchdown, si se sabe dónde iba el balón, ya trae sus yardas (de la línea de golpeo
+// a la zona): la hoja enseña la jugada desde ahí y «Cambiar yardas» abre los controles por si el balón no iba ahí. Solo la ✓ guarda
+function hojaCuanto() {
+  const c = st.cuanto, j = porUid(c.uid); if (!j) return '';
+  const td = j.k === 'td', pt = !!c.punto, auto = td && j.antes.sabe && !c.tocado;
+  const tit = pt ? '¿Dónde lo pararon?' : td ? (j.antes.sabe ? `TD desde ${c3donde(j.antes.spot)}` : '¿Desde dónde fue?') : j.k === 'sackr' ? '¿Cuánto perdió?' : '¿Hasta dónde llegó?', s = j.k === 'sackr' ? -1 : 1;
+  return `<div class="hoja cuanto c3h c3h-a vidrio${auto ? ' solo-ver' : ''}" style="${colores(R(HOY))}">${barra(`<h3>${tit}</h3>`, 'sinyd', 'rgok', 'Guardar las yardas')}
+    ${!pt && !td && !j.antes.sabe ? '<p class="c3-nosabe">No se sabe dónde iba el balón</p>' : ''}<div class="c3-marco"><div id="c3campo"></div></div>
+    <div class="c3-abajo">
+      <div class="rg-pmf"><button class="rg-b" data-pm="-1" aria-label="Menos">${signo(false)}</button><div class="rg-vw"><span class="rg-v num" id="rgv"></span></div><button class="rg-b" data-pm="1" aria-label="Más">${signo(true)}</button></div>
+      <div class="rg-saltos c3-saltos">${(pt ? [-5, 5, 10] : [5, 10, 20].map((v) => s * v)).map((v) => `<button data-salto="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`).join('')}</div>
+      ${auto ? '<button class="c3-cambiar" id="c3cambiar">Cambiar yardas</button>' : ''}
+    </div></div>`;
+}
+function montarCuanto() {
+  const caja = $('#c3campo'); if (!caja || !st.cuanto) return;
+  const c = st.cuanto, j = porUid(c.uid);
+  const escribe = () => { const y = c.yd, v = $('#rgv'); if (v && c.punto) { v.innerHTML = `<small class="c3-de">${y < PRIMERA ? 'nuestra' : y > PRIMERA ? 'su' : 'media'}</small>${y <= PRIMERA ? y : CAMPO - y}`; v.style.color = ''; }
+    else if (v) { v.innerHTML = `${fmtYd(y)}<small>yd</small>`; v.style.color = y > 0 ? RG.gana : y < 0 ? RG.pierde : ''; } };
+  const tic = () => { const v = $('#rgv'); if (v) { v.classList.remove('tic'); void v.offsetWidth; v.classList.add('tic'); } if (navigator.vibrate) navigator.vibrate(6); };
+  // la misma jugada sigue abierta (la app se repintó): el campo es el mismo nodo, así no parpadea ni se corta su animación
+  if (c3caja && c3uid === c.uid) { caja.replaceWith(c3caja); } else {
+    c3uid = c.uid; c3caja = caja;
+    const r = R(HOY);
+    // el arco del pase «como antes, en tiritas de hoy» (Iker, 25-nov); el campo se mueve con un solo valor suave y la vista previa lo sigue cuadro por cuadro (070)
+    c3 = Campo3D.montar(caja, { ...c3cfg(), imagen: c3imagen(st.partido.mitad === 2), base: 'campo/', nos: 'BELUGAS', rival: r.nombre.toUpperCase(), colorNos: '#1d4f8f', colorRival: r.color, logoNos: 'archivos/equipos/belugas-256.png', logoRival: r.logo, volteado: st.partido.mitad === 2, arco: 'guiones', suave: true, alMover: (yv) => c3previa(yv),
+      // mover el balón solo ajusta: la jugada se guarda únicamente con la ✓
+      alCambiar: (y) => { c.tocado = true; c.yd = y; escribe(); tic(); c3previa(); const h = document.querySelector('.c3h'); if (h) h.classList.remove('solo-ver'); } });
+    c3.jugada({ ...c3datos(j, c), soloSuelo: !c.punto });
+    if (c3anim) { c3anim.quitar(); c3anim = null; }
+    if (window.BelugasAnim) { c3anim = BelugasAnim.montar(caja, { vista: CAMPO_VISTAS[c3cfg().vista], piezas: 'anim/piezas/', sello: 4, colorNos: '#1d4f8f', colorRival: r.color, lineas: false }); c3anim.voltear(st.partido.mitad === 2); c3previa(); }
+  }
+  escribe();
+  if (c.cerrando) { const h = document.querySelector('.c3h'); if (h) h.classList.add('viendo'); }
+  const poner = (y) => { const n = c3.poner(y); if (n === c.yd) return; c.yd = n; escribe(); tic(); c3previa(); };
+  // más y menos: un toque es una yarda; dejarlo apretado sigue sumando
+  document.querySelectorAll('.c3h .rg-b').forEach((b) => {
+    let t1 = null, t2 = null;
+    const uno = () => { c.tocado = true; poner(c.yd + +b.dataset.pm); };
+    const parar = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = null; };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (c.cerrando) return; uno(); t1 = setTimeout(() => { t2 = setInterval(uno, 90); }, 380); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, () => { if (t1 || t2) parar(); }));
+  });
+  const cb = $('#c3cambiar'); if (cb) cb.addEventListener('click', () => { c.tocado = true; const h = document.querySelector('.c3h'); if (h) h.classList.remove('solo-ver'); cb.remove(); });
+  // los saltos SUMAN (+5, +10, +20): tres toques arman casi cualquier jugada; el + y el − afinan de una en una
+  document.querySelectorAll('.c3h [data-salto]').forEach((b) => b.addEventListener('click', () => { c.tocado = true; if (!c.cerrando) poner(c.yd + +b.dataset.salto); }));
+}
+// la ✓: primero se ve la jugada (sale quien lanza, el balón sube y baja por el arco y cae donde llegó) y luego se guarda; otro toque la salta
+A.rgok = () => {
+  const c = st.cuanto; if (!c) return;
+  // el punto de una intercepción: se guarda en la jugada y de ahí arranca la serie siguiente
+  if (c.punto) { c3caja = null; c3uid = null; st.cuanto = null; st.hoja = null; const j = porUid(c.uid); if (j) corrige(j, (x) => { x.en = c.yd; }, 'Guardado'); return; }
+  if (c.cerrando) { c.salto = true; c3 && c3.saltar(); c3anim && c3anim.saltar(); return; }
+  const cerrar = () => { c3caja = null; c3uid = null; if (st.cuanto !== c) return; ponerYardas(c.yd); pintar(); };
+  if (!c3 || c.yd === 0 || st.anim !== 'si') { c3caja = null; c3uid = null; ponerYardas(c.yd); return; }
+  c.cerrando = true;
+  const h = document.querySelector('.c3h'); if (h) h.classList.add('viendo');
+  if (c3anim) {
+    const [n, d] = c3deAnim(porUid(c.uid), c);   // el pasto (franja y rayas) se queda: lo pinta campo3d y no estorba
+    // la jugada se queda puesta (queda) y la hoja se cierra cuando ya está quieta: ese último cuadro es, punto por punto, la vista previa.
+    // La promesa llega 120 ms después de lo importante y la pausa del módulo dura 430: faltan 310, que al ritmo del módulo son unos 375 ms
+    c3anim[n]({ ...d, queda: true }).then(() => setTimeout(cerrar, c.salto || n === 'touchdown' ? 120 : Math.round(330 / c3anim.ritmo))); return;
+  }
+  c3.animar().then(() => setTimeout(cerrar, 260));
+};
+// Una sola manera de dibujar la jugada (Iker, 25-nov: la vista previa «idéntica» a la animación): qué jugada del módulo es y con qué datos, lo mismo
+// para la vista previa y para animar. La vista previa es el cuadro del módulo con todo ya en su lugar. El tercer dato es la vista previa del Touchdown: la jugada sin el festejo
+function c3deAnim(j, c) {
+  const d = c3datos(j, c), de = CAMPO - c.yd;
+  return d.modo === 'td' ? ['touchdown', { de, jugador: d.jugador, pasador: d.pasador || undefined, estilo: 'confeti' }, d.pasador ? ['pase', { de, a: CAMPO + 4, pasador: d.pasador, receptor: d.jugador }] : ['corrida', { de, a: CAMPO + 4, jugador: d.jugador }]]
+    : d.tipo === 'pase' && d.pasador && c.yd !== 0 ? ['pase', { de: d.spot, a: d.spot + c.yd, pasador: d.pasador, receptor: d.jugador }]
+    : d.tipo === 'sackr' ? ['sack', { ataca: 'nos', de: d.spot, a: d.spot + c.yd, jugador: d.jugador }]
+    : ['corrida', { de: d.spot, a: d.spot + c.yd, jugador: d.tipo === 'pase' && d.pasador ? d.pasador : d.jugador }];
+}
+function c3previa(yv) {
+  const c = st.cuanto; if (!c3anim || !c || c.cerrando || c.punto) return;
+  // se dibuja donde va el campo (su valor suave), no en la yarda entera: así nada se desfasa mientras se mueve
+  const y = yv ?? (c3 ? c3.vis : c.yd), [n, d, td] = c3deAnim(porUid(c.uid), y === c.yd ? c : { ...c, yd: y }), [pn, pd] = td || [n, d], m = c3anim.cuadro(pn, pd, 0);
+  c3anim.cuadro(pn, pd, m.dura - 760 / c3anim.ritmo);   // 760 ms es lo que tarda en irse cualquier jugada del módulo (su K.X)
+}
+// la ✕ en «¿Dónde lo pararon?» de una intercepción recién marcada: el lugar de la serie queda «no se sabe» (en: null). Las intercepciones de antes
+// no traen el dato (en: undefined) y su serie sigue arrancando en la 5, como siempre: así no cambian las yardas de los partidos ya jugados
+const c3sinyd = A.sinyd; A.sinyd = () => { const c = st.cuanto, j = c && c.punto && porUid(c.uid); c3caja = null; c3uid = null; c3sinyd(); if (j && j.en === undefined) corrige(j, (x) => { x.en = null; }, 'Guardado'); };
+
+// ---------- Marcar: los botones por uso real, acomodo «Pulgar» ----------
+// 3 partidos, 113 jugadas: Pase completo 9.7 por partido y Bandera 8.7 son los grandes; encima, Incompleto 4.3 (Intercepción y
+// Pase tapado en defensa); arriba, chicos y en vidrio, los demás; y el Touchdown en su franja, hasta abajo.
+// Sin «Más opciones»: los que vivían ahí ya están a la vista. El acomodo es CSS (html.bot)
+MK_GRANDES.O.splice(0, 9, 'pase', 'incompleto', 'corrida', 'int', 'sackr', 'pick6c', 'safetyc'); MK_GRANDES.D.splice(0, 9, 'bandera', 'intn', 'tapado', 'sack', 'pick6', 'safety');
+MK_MAS.O.splice(0, 9); MK_MAS.D.splice(0, 9);
+// Touchdown más corto: ya no pregunta «¿Cómo fue?». Entra como TD de pase del QB; si fue corriendo, en «¿Quién anotó?» se toca «Lanzó · Cambiar» → «Ninguno: fue corrida»
+const c3res = A.res;
+A.res = (v) => { if (v === 'td') { st.toque = v; st.sel = v; st.lanzo = null; st.corre = false; st.hoja = 'quien'; return; } c3res(v); if (v === 'int') c3punto('int'); };
+// ---------- la intercepción (regla de la liga, 25-nov): «es de donde paran al jugador, o sea, donde le quitan la flag» ----------
+// Al marcar una intercepción (la nuestra en Defensa, o la que nos hacen en Ataque) se abre la misma hoja del campo con un solo punto: dónde lo
+// pararon. Se guarda en la jugada (en: yarda del campo contada desde nuestra zona) y de ahí arranca la serie de quien interceptó. Con la ✕ no se
+// guarda punto y el lugar de esa serie queda «no se sabe». El Pick 6 no pasa por aquí: es anotación directa
+function c3punto(k) {
+  const js = st.partido.jugadas, j = js[js.length - 1]; if (!j || j.k !== k) return;
+  st.cuanto = { uid: j.uid, punto: true, yd: j.en ?? (k === 'int' && j.antes.sabe ? Math.min(CAMPO - 1, j.antes.spot + 10) : PRIMERA) }; st.hoja = 'cuanto';
+}
+A.cpunto = () => { const j = st.partido && st.partido.jugadas[st.edita]; if (!j) return; st.cuanto = { uid: j.uid, punto: true, yd: j.en ?? PRIMERA }; st.hoja = 'cuanto'; };
+const c3quien = A.quien; A.quien = (id) => { const s = st.sel; c3quien(id); if (s === 'intn') c3punto('intn'); };
+function textoDe(j, corto = 0) { const t = textoDe0(j, corto); return ['int', 'intn'].includes(j.k) && j.en != null && !corto ? `${t} · en ${c3donde(j.en)}` : t; }
+
+// ---------- medio tiempo: en la 2ª mitad los equipos cambian de lado ----------
+// La app no lleva reloj, así que es manual: una pastilla en el encabezado de Marcar («1ª mitad») que al tocarla pasa a «2ª mitad», enseña el
+// campo dando media vuelta y desde ahí la hoja pinta a Belugas atacando hacia el otro lado. Las yardas y las estadísticas no cambian: solo hacia dónde se dibuja.
+// mitadT (la hora en que se tocó) viaja con el partido; la línea de tiempo y el Resumen ponen ahí el medio tiempo
+// el render del Campo L con los colores y el logo del rival de hoy (campo/rivales/); el de Triple T es el de fábrica
+const c3imagen = (volteado) => (HOY && HOY !== 'triple-t' ? `campo/rivales/campo-c-${HOY}${volteado ? '-2' : ''}.webp` : undefined);
+function c3campoFijo(caja, volteado) { const r = R(HOY); return Campo3D.montar(caja, { ...c3cfg(), imagen: c3imagen(volteado), base: 'campo/', nos: 'BELUGAS', rival: r.nombre.toUpperCase(), colorRival: r.color, logoNos: 'archivos/equipos/belugas-256.png', logoRival: r.logo, volteado }); }
+A.mitad = () => {
+  const p = st.partido; if (!p) return; p.mitad = p.mitad === 2 ? 1 : 2; p.mitadT = p.mitad === 2 ? Date.now() : 0; guardaLocal(); c3caja = null; c3uid = null;
+  if (c3ov) c3ov.remove();
+  const dos = p.mitad === 2, o = c3ov = document.createElement('div'); o.className = 'c3-medio';
+  o.innerHTML = `<div><b>${dos ? 'Medio tiempo' : '1ª mitad'}</b><small>${dos ? 'Belugas ataca hacia la izquierda' : 'Belugas ataca hacia la derecha'}</small><div class="c3-gira"><div></div></div></div>`;
+  const caja = o.querySelector('.c3-gira > div'), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  c3campoFijo(caja, quieto ? dos : !dos);
+  // a media vuelta, cuando el campo está de canto, cambia la imagen: del otro lado ya vienen las zonas cambiadas
+  if (!quieto) setTimeout(() => { if (c3ov === o) { caja.className = ''; c3campoFijo(caja, dos); } }, 450);
+  const fuera = () => { if (c3ov !== o) return; o.classList.add('sale'); setTimeout(() => { o.remove(); if (c3ov === o) c3ov = null; }, 260); };
+  o.addEventListener('click', fuera); setTimeout(fuera, 2100);
+};
+// ---------- la ficha del jugador: «Juega en», una pastilla chica arriba a la derecha (Iker: «la gente cree que se mueven sus stats») ----------
+// Ese selector NO es un filtro: guarda de qué lado juega el jugador (A.ladoj escribe x.lado en el plantel y lo sube a la nube para todos).
+// Por eso va chico, y la hojita que abre dice qué cambia
+const c3ladoTxt = (p) => ({ O: 'Ataque', D: 'Defensa' })[p.lado] || 'Los dos';
+A.juega = () => {
+  const p = P(st.jug); if (!p) return; if (c3ov) c3ov.remove();
+  const o = c3ov = document.createElement('div'); o.className = 'c3-medio c3-lado';
+  o.innerHTML = `<div><b>¿De qué lado juega ${p.nombre}?</b><small>No cambia sus números, solo su grupo al marcar</small><div class="c3-lado-ops">${[['O', 'Ataque'], ['D', 'Defensa'], ['', 'Los dos']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${(p.lado || '') === v}">${n}</button>`).join('')}</div></div>`;
+  o.addEventListener('click', (e) => { const b = e.target.closest('.c3-lado-ops button'); if (b) { A.ladoj(b.dataset.v); } if (b || e.target === o) { o.remove(); c3ov = null; pintar(); } });
+};
+function c3ficha() {
+  if (st.pant !== 'jugador') return;
+  const t = document.querySelector('#tel'), sel = t.querySelector('.lado'), p = P(st.jug); if (!sel || !p) return;
+  const f = t.querySelector('.fila-v.vuelta'); if (f) { f.classList.add('c3-fila'); f.insertAdjacentHTML('beforeend', `<button class="c3-juega" data-a="juega" aria-label="De qué lado juega: ${c3ladoTxt(p)}. Cambiar"><small>Juega en</small>${c3ladoTxt(p)}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>`); }
+  sel.remove();
+}
+
+// ---------- la línea de tiempo (series.html) y el Resumen animado (resumen.html), del partido que se está viendo ----------
+// Se abren encima de la app a pantalla completa. Antes de abrirlas, la app deja el partido en el teléfono (belugas.hoy) tal como lo tiene:
+// las mismas jugadas, el rival, la jugada en que se marcó el medio tiempo y los nombres y caras de quien sale en él
+let c3pag = null;
+function c3juego(gid) {
+  const q = (st.partido && st.partido.id === gid && st.partido) || (st.final && st.final.gid === gid && st.final.partido) || T.juegos[gid]; if (!q || !(q.jugadas || []).length) return null;
+  const c = { ...q, jugadas: q.jugadas.map((j) => ({ ...j })) }; rehacer0(c);
+  const m = q.mitadT, mitad = m ? c.jugadas.findIndex((j) => j.t >= m) : -1;
+  const ids = [...new Set(c.jugadas.flatMap((j) => [j.id, j.qb, j.convId, j.convQb, j.convNoId]).filter(Boolean))];
+  return { id: 'hoy', vivo: q === st.partido, rival: q.rival || HOY, meta: [c.nos, c.ellos], mitad: mitad > 0 ? mitad : null, cambios: (q.cambios || []).map(({ t, lado }) => ({ t, lado })),
+    nombres: Object.fromEntries(ids.map((id) => [id, nom(id)])), caras: Object.fromEntries(ids.map((id) => [id, P(id) && P(id).cara]).filter(([, x]) => x)),
+    jugadas: c.jugadas.map(({ t, lado, k, id, qb, yd, conv, convId, convQb, convNo, convNoId, drop, en }) => ({ t, lado, k, id, qb, yd, conv, convId, convQb, convNo, convNoId, drop, en })) };
+}
+function c3abre(pag, gid, serie) {
+  const g = c3juego(gid); if (!g || !lsSet('belugas.hoy', JSON.stringify(g))) return; window.c3cierra();
+  c3pag = document.createElement('div'); c3pag.className = 'c3-pagina'; c3pag.innerHTML = `<iframe src="${pag}.html${serie ? `?s=${serie}` : ''}" title="${pag === 'series' ? 'Cómo fue el partido' : 'Resumen del partido'}"></iframe>`; document.body.appendChild(c3pag);
+}
+window.c3cierra = () => { if (c3pag) { c3pag.remove(); c3pag = null; } };
+A.lineat = (gid) => c3abre('series', gid); A.campoan = (gid) => c3abre('resumen', gid);
+const c3vias = (gid) => `<div class="c3-vias"><button data-a="lineat" data-v="${gid}"><b>Cómo fue el partido</b><small>Serie por serie</small></button><button data-a="campoan" data-v="${gid}"><b>Verlo en el campo</b><small>Jugada por jugada</small></button></div>`;
+// ---------- «Lo que pasó» es la línea de tiempo (Iker, 25-nov: «debe ser lo único», sin picar un botón) ----------
+// El mismo dibujo de series.html, con las mismas cuentas (campo/cuentas.mjs). Tocar una serie abre sus jugadas y tocar una jugada abre
+// «Corregir». La serie en juego va arriba y abierta. «Verlo en el campo» es un botón chico, arriba a la derecha
+let C3CU = null, c3serieAb = null, c3verTodo = false, c3fichaJ = null, c3cronAb = new Set(), c3crAnim = null;
+// un texto que no cabe en su renglón se achica de medio en medio punto hasta caber (tope: 9.5 px), en lugar de cortarse con «…»
+function c3cabe(x, min = 9.5) { let f = parseFloat(getComputedStyle(x).fontSize); while (x.scrollWidth > x.clientWidth + 0.5 && f > min) { f -= 0.5; x.style.fontSize = f + 'px'; } }
+import('./campo/cuentas.mjs').then((m) => { C3CU = m; if (((st.pant === 'marcar' && st.mkVer === 'paso') || st.pant === 'partido') && !st.hoja) pintar(); }).catch(() => {});
+const C3PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+A.lserie = (v) => { c3serieAb = c3serieAb === +v ? 0 : +v; };
+// en la crónica, tocar una serie la abre o la cierra y anota cuál animar
+A.lvertodo = () => { c3verTodo = true; }; A.lcron = (v) => { const abre = !c3cronAb.delete(+v); if (abre) c3cronAb.add(+v); c3crAnim = { ns: +v, abre }; };
+// al volver a «Lo que pasó» (o al deslizar hacia ella), la serie en curso llega abierta otra vez
+const c3mkver = A.mkver; A.mkver = (v) => { if (v === 'paso') c3serieAb = null; c3mkver(v); };
+A.camposer = (v) => { if (st.partido) c3abre('resumen', st.partido.id, +v); };
+// si un renglón de la crónica no cabe en su mitad, toda la crónica baja medio punto a la vez (hasta 2 puntos; 3 a 320) en lugar de cortarlo;
+// se mide con todas las jugadas, abiertas o no, para que abrir una serie no cambie ningún tamaño. Un título largo se achica solo él
+function c3crCabe() {
+  const c = document.querySelector('#tel .c3-ficha-card'); if (!c) return;
+  const no = () => [...c.querySelectorAll('.cr-l > span, .cr-lado small')].some((x) => x.scrollWidth > x.clientWidth + 0.5);
+  let d = 0; c.style.setProperty('--crd', '0px'); while (no() && d < (innerWidth <= 350 ? 3 : 2)) { d += 0.5; c.style.setProperty('--crd', d + 'px'); }
+  c3crAnim = null; c.querySelectorAll('.cr-abre').forEach((x) => x.addEventListener('animationend', (e) => { if (e.target === x) x.classList.remove('cr-abre'); }, { once: true }));   // la animación es de una sola pintada
+  c.querySelectorAll('.cr-t > span').forEach((x) => { c3cabe(x); if (x.scrollWidth > x.clientWidth + 0.5) x.parentNode.querySelectorAll('.ls-cara, .ls-logo').forEach((f) => f.remove()); });   // a 320, «Safety de Juancho»: sin la cara antes que cortado
+}
+// la línea de tiempo del partido. En Marcar («Lo que pasó»), de la serie en curso hacia atrás, para corregir jugadas; con o.ficha, la crónica
+// de un partido ya guardado: del inicio al final, cada serie en dos renglones que se abren con sus jugadas, 8 series y «Ver las N series»
+function c3linea(p, o = {}) {
+  const g = C3CU && c3juego(p.id); if (!g) return '';
+  // en teléfonos angostos el rival sale con su nombre corto («TD de TTT»), para que no se corte
+  const r = R(g.rival), S = C3CU.series(C3CU.pasos(g), innerWidth <= 350 ? r.corto : r.nombre, nom), mitad = g.mitad, ab = c3serieAb == null ? S[S.length - 1].ns : c3serieAb;
+  const cara = (id) => { const x = id && c3jug(id); return x ? `<span class="ls-cara">${x.cara ? `<img src="${x.cara}" alt="">` : ''}</span>` : ''; };
+  const yd = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}`, N = (id) => (id ? nom(id) : 'alguien');
+  const TXT = { pase: (j) => `Pase de ${N(j.qb)} a ${N(j.id)}`, corrida: (j) => `Corrida de ${N(j.id)}`, incompleto: (j) => (j.drop ? `Pase soltado por ${N(j.id)}` : 'Pase incompleto'), sackr: (j) => `Sack a ${N(j.id)}`,
+    int: () => 'Intercepción lanzada', td: (j) => `Touchdown de ${N(j.id)}`, pick6c: () => 'Pick 6 en contra', safetyc: () => 'Safety en contra', bandera: (j) => `Bandera de ${N(j.id)}`, tapado: (j) => `Pase tapado por ${N(j.id)}`,
+    sack: (j) => `Sack de ${N(j.id)}`, intn: (j) => `Intercepción de ${N(j.id)}`, pick6: (j) => `Pick 6 de ${N(j.id)}`, safety: (j) => `Safety de ${N(j.id)}`, tdr: () => 'Touchdown del rival' };
+  // los renglones de una serie en la crónica: sus jugadas (sin la última si ya la dice el título) y la conversión al final
+  const crJs = (s) => {
+    const FIN = ['td', 'tdr', 'int', 'intn', 'pick6', 'pick6c', 'safety', 'safetyc'], ul = s.js[s.js.length - 1].j;
+    const LIN = { pase: (j) => `Pase a ${N(j.id)}`, corrida: (j) => `Corrió ${N(j.id)}`, incompleto: (j) => (j.drop ? `Se le cayó a ${N(j.id)}` : 'Pase incompleto'), sackr: (j) => `Sack a ${N(j.id)}`, parada: (j) => `Pararon a ${N(j.id)}`, castigo: (j) => (j.v === 'favor' ? 'Castigo a favor' : 'Castigo en contra'),
+      bandera: (j) => `Bandera de ${N(j.id)}`, tapado: (j) => `Tapó ${N(j.id)}`, sack: (j) => `Sack de ${N(j.id)}`, int: () => 'INT lanzada', intn: (j) => `INT de ${N(j.id)}`, td: (j) => `TD de ${N(j.id)}`, tdr: () => `TD de ${r.corto}` };
+    const lin = s.js.filter((x, n) => !(n === s.js.length - 1 && FIN.includes(x.j.k))).map((x) => ({ t: (LIN[x.j.k] || (() => x.j.k))(x.j), m: x.yd != null && ['pase', 'corrida', 'sackr'].includes(x.j.k) ? x.yd : null }));
+    const c = ['td', 'pick6', 'tdr', 'pick6c'].includes(ul.k) && ul.conv, suya = ['tdr', 'pick6c'].includes(ul.k);
+    // la conversión fallida: «Conversión» con el +1 o +2 tachado y, abajo y en chico, qué pasó y quién (101)
+    const MOT = { bandera: (n) => (n ? (suya ? `Bandera de ${n}` : `Bandera a ${n}`) : 'Le quitaron la bandera'), cayo: (n) => (n ? `Se le cayó a ${n}` : 'Se le cayó'), incompleto: (n) => (n ? `Mal pase de ${n}` : 'Mal pase'),
+      int: (n) => (n ? (suya ? `La interceptó ${n}` : `Interceptaron a ${n}`) : 'Intercepción'), tapado: (n) => (n ? `La tapó ${n}` : 'Pase tapado') };
+    const cv = !c ? null : c[1] ? { suya, t: suya ? 'Convirtieron' : ul.convId ? `Convirtió ${N(ul.convId)}` : 'Convertimos', pts: c[0] }
+      : { suya, t: 'Conversión', pts: c[0], tacha: true, d: ul.convNo && MOT[ul.convNo] ? MOT[ul.convNo](ul.convNoId ? N(ul.convNoId) : '') : '' };
+    return { lin, cv };
+  };
+  const crYd = (v) => `${v < 0 ? '−' : ''}${Math.abs(v)} yd`;   // espacio fino: «13 yd» sin robarle ancho a la columna
+  const crL = (l) => `<span class="cr-l"><span>${l.t}</span>${l.m != null ? `<em class="num${l.m < 0 ? ' cr-menos' : ''}">${crYd(l.m)}</em>` : l.pts ? `<em class="num${l.tacha ? ' cr-tacha' : ''}">+${l.pts}</em>` : ''}</span>${l.d ? `<span class="cr-l cr-ld"><span>${l.d}</span></span>` : ''}`;
+  const TOPE = 8, ver = o.ficha ? (c3verTodo || S.length <= TOPE + 2 ? S : S.slice(0, TOPE)) : S.slice().reverse();   // la ficha: 8 series y «Ver las N series» (si faltan 1 o 2, van todas)
+  const filas = ver.map((s) => {   // al marcar, de la serie en curso (arriba, abierta) hacia atrás: no hay que deslizar para verla
+    const O = s.lado === 'O', m = s.marc, cls = !s.anoto ? 'ls-igual' : m[0] !== s.antes[0] ? '' : 'ls-rival', tono = s.tono > 0 ? 'ls-bien' : s.tono < 0 && O ? 'ls-malo' : !s.anoto && s.tono === 0 ? 'ls-gris' : '';
+    const u = s.ult, n = `${s.js.length} jug.`, det = O ? (u.k === 'td' ? (u.qb ? `Pase de ${N(u.qb)}` : 'Corrida') : `${n} · ${yd(s.yd)} yd`) : n;   // el touchdown dice solo cómo fue
+    const marc = `<span class="ls-marc num ${cls}">${s.anoto ? (m[0] !== s.antes[0] ? `${m[0]}–<i>${m[1]}</i>` : `<i>${m[0]}</i>–${m[1]}`) : `${m[0]}–${m[1]}`}</span>`;
+    const medio = mitad != null && mitad > 0 && s.js[0].i <= mitad && mitad <= s.js[s.js.length - 1].i ? '<div class="ls-medio">Medio tiempo</div>' : '';
+    if (o.ficha) {   // la crónica: cada serie en dos renglones (título y cómo fue); al tocarla se abren sus jugadas, todo lo de Belugas en nuestra mitad
+      const x = crJs(s), abre = c3cronAb.has(s.ns);
+      const sub = O && u.k === 'td' ? det : `${plural(s.js.length, 'jugada')}${O && s.yd ? ` · ${crYd(s.yd)}` : ''}`;
+      const quien = O || s.quien ? cara(s.quien) : r.logo ? `<img class="ls-logo" src="${r.logo}" alt="">` : '';
+      const tt = u.k === 'safetyc' ? 'Safety en contra' : s.txt;
+      const cab = `<b class="cr-t">${O ? quien + `<span>${tt}</span>` : `<span>${tt}</span>` + quien}</b><small class="cr-sub">${sub}<svg class="cr-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 3.8 5 6.3l2.5-2.5"/></svg></small>`;
+      const mio = x.lin.map(crL).join('') + (x.cv && !x.cv.suya ? crL(x.cv) : ''), suyo = x.cv && x.cv.suya ? crL(x.cv) : '';
+      // las jugadas siempre están, plegadas: así el tamaño de la letra se decide con todas y no cambia al abrir
+      const an = c3crAnim && c3crAnim.ns === s.ns ? (c3crAnim.abre ? ' cr-abre' : ' cr-cierra') : '', pl = (h) => (h ? `<div class="cr-det${abre ? ' cr-si' : ''}${an}"${abre ? '' : ' aria-hidden="true"'}><div>${h}</div></div>` : h);
+      const izq = O ? cab + pl(mio + suyo) : pl(mio), der = O ? '' : cab + pl(suyo);
+      return medio + `<button class="ls-serie cr-serie${abre ? ' cr-ab' : ''}" data-a="lcron" data-v="${s.ns}" aria-expanded="${abre}"><div class="cr-lado cr-izq ${O ? tono : ''}">${izq}</div>${marc}<div class="cr-lado cr-der ${O ? '' : tono}">${der}</div></button>`;
+    }
+    const txt = `<div class="ls-txt ${tono}"><b>${s.txt}</b><small>${det}</small></div>`;
+    const fila = `<button class="ls-serie" data-a="lserie" data-v="${s.ns}" aria-expanded="${ab === s.ns}">${O ? `<div class="ls-lado ls-nos">${txt}${cara(s.quien)}</div>${marc}<div></div>` : `<div></div>${marc}<div class="ls-lado">${s.quien ? cara(s.quien) : r.logo ? `<img class="ls-logo" src="${r.logo}" alt="">` : ''}${txt}</div>`}</button>`;
+    const lista = ab === s.ns ? `<div class="ls-jugadas"><ol>${s.js.map((x) => `${x.i === mitad && x.i !== s.js[0].i ? '<li class="ls-corte">Medio tiempo</li>' : ''}<li><button data-a="fila" data-v="${x.i}" aria-label="Corregir esta jugada"><i>${x.down}ª</i><span>${(TXT[x.j.k] || (() => x.j.k))(x.j)}${x.cruza ? ' · 1ª y 10' : ''}${['int', 'intn'].includes(x.j.k) && x.j.en != null ? ` · en ${c3donde(x.j.en)}` : ''}</span>${x.yd != null && ['pase', 'corrida', 'sackr', 'td'].includes(x.j.k) ? `<em class="num${x.yd < 0 ? ' ls-menos' : ''}">${yd(x.yd)} yd</em>` : '<em></em>'}</button></li>`).join('')}</ol><button class="ls-ver" data-a="camposer" data-v="${s.ns}">${C3PLAY}Ver esta serie en el campo</button></div>` : '';
+    return fila + lista + medio;   // el medio tiempo, debajo de la serie donde empezó la 2ª mitad: lo de abajo es lo de antes
+  }).join('');
+  // en la ficha, sin encabezado y dentro de la misma tarjeta de vidrio de la app (.card); si faltan series, la pastilla del final es el botón para verlas
+  if (o.ficha) {
+    const fin = ver.length < S.length ? `<button class="ls-final cr-mas" data-a="lvertodo">Ver las ${S.length} series</button>` : `<div class="ls-final">Final · Belugas ${g.meta[0]}–${g.meta[1]} ${r.nombre}</div>`;
+    return `<div class="card c3-ficha-card"><div class="ls-tarjeta ls-plana" style="--rc:${r.color}"><div class="ls-linea">${filas}${fin}</div></div></div>`;
+  }
+  return `<div class="ls-cab"><h4>Cómo fue el partido</h4><button data-a="campoan" data-v="${p.id}">${C3PLAY}Verlo en el campo</button></div>
+    <div class="ls-tarjeta" style="--rc:${r.color}"><div class="ls-linea"><div class="ls-final">Hasta ahora · Belugas ${g.meta[0]}–${g.meta[1]} ${r.nombre}</div>${filas}</div></div>`;
+}
+// «Lo que pasó» es la línea de tiempo; al terminar, los dos botones del partido en lugar de la lista; y en la ficha de cada partido, la crónica en lugar de Anotaciones
+function c3partido() {
+  const t = document.querySelector('#tel'); if (!t || t.querySelector('.c3-vias, .ls-tarjeta')) return;
+  const l = t.querySelector('.jlista');
+  if (st.pant === 'marcar' && l && st.partido && st.partido.jugadas.length) { const h = c3linea(st.partido); if (h) l.outerHTML = h; }   // mientras cargan las cuentas se ve la lista de la app
+  else if (st.pant === 'resumen' && l && st.final) l.outerHTML = c3vias(st.final.gid);
+  else if (st.pant === 'partido' && T.juegos[st.juego]) {
+    if (c3fichaJ !== st.juego) { c3fichaJ = st.juego; c3verTodo = false; c3serieAb = null; c3cronAb = new Set(); }
+    const w = t.querySelector('.cuerpo > .w[data-w="anot"]'), h = C3CU && c3linea({ id: st.juego }, { ficha: true }); if (w && h) w.outerHTML = `<div class="w c3-ficha-linea">${h}</div>`;
+  }
+}
+
+// después de cada pintada de la app: la pastilla de la mitad en el encabezado de Marcar, la ficha del jugador, la del partido y lo que se achica para caber
+function c3tras() {
+  const mb = document.querySelector('#tel .mbar'), p = st.partido;
+  if (mb && p) { let b = mb.querySelector('.c3-mitad'); if (!b) { b = document.createElement('button'); b.className = 'c3-mitad'; b.dataset.a = 'mitad'; b.setAttribute('aria-label', 'Medio tiempo: cambiar de mitad'); mb.insertBefore(b, mb.lastElementChild); }
+    b.textContent = p.mitad === 2 ? '2ª mitad' : '1ª mitad'; }
+  c3ficha(); c3partido();
+  c3crCabe();
+  document.querySelectorAll('#tel .ls-serie b, #tel .ls-serie small, #tel .ls-jugadas span, #tel .ls-final, #tel .pregunta .txt').forEach((x) => c3cabe(x));
+  // el logo del rival de hoy, de fondo en su Touchdown
+  { const r = HOY && R(HOY); document.documentElement.style.setProperty('--c3-logo-riv', r && r.logo ? `url(${r.logo})` : 'none'); }
+  // en «Corregir», una intercepción también deja cambiar dónde lo pararon
+  if (st.hoja === 'corrige' && p) { const j = p.jugadas[st.edita], o = document.querySelector('#tel .hoja .ops'); if (j && ['int', 'intn'].includes(j.k) && o && !document.querySelector('#tel .hoja [data-a=cpunto]')) o.insertAdjacentHTML('beforebegin', `<div class="ops acc c3-cpunto"><button class="op" data-a="cpunto">Dónde lo pararon${j.en != null ? ` · ${c3donde(j.en)}` : ''}</button></div>`); }
+  if (c3ov && !c3ov.isConnected) $('#tel').appendChild(c3ov);
+}
+const c3pintar0 = pintar;
+pintar = function () { c3pintar0(); c3tras(); };
+
 cargaLocal(); recalcular(); if (st.partido) rehacer(st.partido); cierraViejo();
 pintar();
 sinc(filas.temp); sinc(filas.vivo); revisarVersion();

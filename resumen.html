@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Resumen del partido · Belugas</title>
+<link rel="stylesheet" href="anim/animaciones.css">
+<link rel="stylesheet" href="campo/campo.css">
+<!-- Resumen del partido: las jugadas en orden, serie por serie, sobre el campo 3D. Se abre encima de la app con el partido que la app dejó
+     en el teléfono (belugas.hoy). ?s=: empieza en esa serie · ?de=series: la flecha regresa a la línea de tiempo -->
+<style>
+@font-face { font-family: 'Barlow Condensed'; font-style: italic; font-weight: 900; font-display: swap; src: url(archivos/fuentes/barlowcondensed-900.woff2) format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(archivos/fuentes/inter-var.woff2) format('woff2'); }
+:root {
+  --ink: #0b1b33; --azul: #1d4f8f; --mut: rgba(11,27,51,.72); --tenue: rgba(11,27,51,.62); --rc: #c5353e;
+  --disp: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  /* el fondo y el vidrio de la app, tal cual (index.html del repo, :root) */
+  --fondo: radial-gradient(45% 45% at 0% 0%, rgba(237,245,252,.5) 0%, rgba(237,245,252,.33) 40%, rgba(237,245,252,.05) 80%, rgba(237,245,252,0) 100%),
+    conic-gradient(from 190deg at 0% 0%, #edf4fc 5%, #f0f6fd 19%, #f1f7fd 33%, #eff5fd 48%, #eaf3fc 67%, #ecf4fc 86%, #edf4fc 95%), #fbfdff;
+  --card: radial-gradient(120% 60% at 20% 0%, rgba(255,255,255,.2), rgba(255,255,255,0) 60%), linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,0) 38%), rgba(255,253,247,0);
+  --borde: rgba(255,255,255,.25); --sombra: inset 0 1px 0 rgba(255,255,255,.43), 0 10px 26px rgba(18,32,50,.091), 0 2px 5px rgba(18,32,50,.049);
+  --boton: rgba(11,27,51,.06); --r: 30px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body { font: 16px/1.3 Inter, -apple-system, system-ui, sans-serif; color: var(--ink); background: #ecf4fc; -webkit-font-smoothing: antialiased; }
+:where(button, select) { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; appearance: none; -webkit-appearance: none; }
+.tel { max-width: 520px; min-height: 100dvh; margin: 0 auto; padding: 14px 16px 26px; background: var(--fondo); position: relative; --c3-pin: 36px; --c3-balon: 22px; }
+.num { font-variant-numeric: tabular-nums; }
+.vidrio { background: var(--card); border: .5px solid var(--borde); box-shadow: var(--sombra); -webkit-backdrop-filter: blur(40px) saturate(105%); backdrop-filter: blur(40px) saturate(105%); border-radius: var(--r); background-origin: border-box; background-repeat: no-repeat; }
+@media (prefers-reduced-transparency: reduce) { .vidrio { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(248,251,255,.94); } }
+
+.cab { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; }
+.cab a { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--boton); color: var(--ink); }
+.cab h1 { margin: 0; font: 800 21px/1.2 Inter; white-space: nowrap; }
+.cab select { height: 40px; padding: 0 30px 0 14px; border-radius: 999px; font: 700 13.5px/1 Inter; background: var(--boton) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%237a8597' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 11px center / 12px; max-width: 190px; text-overflow: ellipsis; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+.marc { margin-top: 14px; padding: 14px 18px 12px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; row-gap: 8px; }
+.marc .eq { display: grid; justify-items: center; gap: 4px; font: 800 11.5px/1 Inter; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); white-space: nowrap; }
+.marc .eq img { width: 46px; height: 46px; object-fit: contain; }
+.marc strong { font: italic 900 60px/.9 var(--disp); letter-spacing: -.01em; white-space: nowrap; }
+.marc strong i { font-style: normal; opacity: .4; margin: 0 8px; }
+.marc strong span { display: inline-block; }
+.marc .sube { animation: bump .32s cubic-bezier(.3,1.6,.5,1); } @keyframes bump { 40% { transform: scale(1.22); } }
+.marc .sub { grid-column: 1 / -1; text-align: center; font: 700 12.5px/1 Inter; color: var(--tenue); white-space: nowrap; }
+
+.esc { position: relative; margin: 10px -14px 0; perspective: 900px; }
+.esc.gira > #campo { animation: gira .9s cubic-bezier(.5,0,.2,1) both; animation-duration: calc(.9s / var(--vel, 1)); }
+@keyframes gira { 0% { transform: rotateY(0); } 50% { transform: rotateY(90deg); } 50.01% { transform: rotateY(-90deg); } 100% { transform: rotateY(0); } }
+.nota { margin: 16px 4px 0; font: 500 12px/1.35 Inter; color: var(--tenue); text-align: center; white-space: nowrap; }
+.pie { position: relative; margin-top: 4px; padding: 12px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 68px; }
+.pie .caras { display: flex; }
+.pie .cara { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #0b1b33; display: grid; place-items: center; font: 800 14px/1 Inter; flex: none; }   /* sin aro blanco (ronda 3) */
+.pie .cara + .cara { margin-left: 6px; }
+.pie .cara img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pie .cara.rival { background: transparent; box-shadow: none; border-radius: 0; }
+.pie .cara.rival img { object-fit: contain; }
+.pie b { display: block; font: 800 16.5px/1.2 Inter; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pie small { display: block; margin-top: 3px; font: 600 13px/1.2 Inter; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pie.td b { color: var(--azul); } .pie.malo b { color: #b42318; }
+.pie.entra > * { animation: entra .28s cubic-bezier(.2,.8,.3,1); } @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+
+/* las series: una barra plana por serie, del color de quien trae el balón */
+.series { display: flex; gap: 4px; margin: 16px 2px 0; }
+.series button { height: 22px; min-width: 6px; padding: 8px 0; display: block; }
+.series i { display: block; height: 6px; border-radius: 3px; background: rgba(11,27,51,.1); overflow: hidden; }
+.series i::after { content: ''; display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--azul); border-radius: 3px; transition: width .25s; }
+.series .D i::after { background: var(--rc); }
+.series .act i { box-shadow: 0 0 0 1.5px rgba(11,27,51,.22); }
+
+.ctl { display: grid; grid-template-columns: 1fr auto auto auto 1fr; align-items: center; gap: 14px; margin-top: 10px; }
+.ctl .b { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.5)); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 .5px rgba(255,255,255,.7), 0 8px 18px rgba(18,32,50,.09), 0 1px 3px rgba(18,32,50,.07); }
+.ctl .b.pp { width: 68px; height: 68px; background: linear-gradient(135deg, #163f75 0%, #1d4f8f 55%, #2a62a8 100%); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 10px 22px rgba(22,63,117,.3); }
+.ctl .b.pp svg { width: 26px; height: 26px; fill: currentColor; stroke: none; }
+.ctl .b:active, .ctl .vel:active { transform: scale(.96); }
+.ctl .vel { justify-self: start; height: 40px; min-width: 58px; padding: 0 14px; border-radius: 999px; font: 800 14.5px/1 Inter; box-shadow: inset 0 0 0 1px rgba(11,27,51,.18); }
+.ctl .cta { justify-self: end; font: 700 12.5px/1 Inter; color: var(--tenue); white-space: nowrap; }
+.nota { margin: 16px 4px 0; font: 500 12px/1.35 Inter; color: var(--tenue); text-align: center; }
+
+/* el cierre: los totales, en vidrio sobre el campo */
+.final { position: absolute; inset: 6px 22px auto; z-index: 5; padding: 16px 16px 14px; border-radius: 28px; text-align: center; opacity: 0; pointer-events: none; transform: translateY(8px) scale(.98); transition: opacity .3s, transform .35s cubic-bezier(.2,.9,.3,1.2);
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(248,251,255,.56)); -webkit-backdrop-filter: blur(18px) saturate(170%); backdrop-filter: blur(18px) saturate(170%); border: .5px solid rgba(255,255,255,.65); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 16px 34px rgba(11,27,51,.2); }
+.final.ver { opacity: 1; pointer-events: auto; transform: none; }
+.tel:has(.final.ver) .pie { visibility: hidden; }
+.final h2 { margin: 0; font: italic 900 30px/1 var(--disp); letter-spacing: .01em; white-space: nowrap; }
+.final .tot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.final .tot div { padding: 9px 8px 8px; border-radius: 16px; background: rgba(255,255,255,.55); white-space: nowrap; }
+.final .tot b { display: block; font: italic 900 26px/1 var(--disp); }
+.final .tot small { display: block; margin-top: 3px; font: 600 11.5px/1.1 Inter; color: var(--mut); overflow: hidden; text-overflow: ellipsis; }
+.final button { margin-top: 12px; height: 44px; padding: 0 20px; border-radius: 999px; background: linear-gradient(180deg, #fff, rgba(255,255,255,.7)); color: var(--ink); box-shadow: inset 0 1px 0 #fff, 0 6px 14px rgba(18,32,50,.1), 0 1px 3px rgba(18,32,50,.08); font: 700 14px/1 Inter; }   /* claro (Iker, 25-nov: nada de botones oscuros) */
+
+@media (min-width: 700px) { .tel { --c3-pin: 44px; --c3-balon: 28px; padding-top: 24px; } }
+@media (max-width: 350px) { .tel { --c3-pin: 30px; } .marc strong { font-size: 50px; } .cab h1 { font-size: 18px; } .cab select { max-width: 150px; } .ctl { gap: 8px; } .ctl .b { width: 46px; height: 46px; } .ctl .b.pp { width: 60px; height: 60px; } .ctl .vel { min-width: 46px; padding: 0 10px; } .ctl .cta { font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+[hidden] { display: none !important; }
+html, body { overflow-x: hidden; } .tel { overflow-x: clip; }   /* el lienzo de las animaciones sobra 6% a cada lado */
+/* revisión final (B5): en un teléfono alto la mitad de abajo quedaba vacía. Ahora el marcador va arriba, el campo con su jugada al centro del
+   aire que quede, y la barra de series con los controles abajo, donde alcanza el pulgar */
+.tel { display: flex; flex-direction: column; } .tel > * { flex: none; }
+.marc { margin-bottom: 10px; } .esc { margin-top: auto; } .series { margin-top: auto; padding-top: 16px; }
+</style>
+</head>
+<body>
+<main class="tel" id="tel">
+  <header class="cab">
+    <a href="index.html" aria-label="Regresar a las opciones"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1>Resumen</h1>
+  </header>
+  <section class="marc vidrio" aria-live="off">
+    <div class="eq"><img src="archivos/equipos/belugas-256.png" alt=""><span>Belugas</span></div>
+    <strong class="num"><span id="mn">0</span><i>–</i><span id="me">0</span></strong>
+    <div class="eq"><img id="rlogo" alt=""><span id="rnom"></span></div>
+    <div class="sub" id="sub"></div>
+  </section>
+  <div class="esc"><div id="campo"></div>
+    <div class="final" id="final"></div>
+  </div>
+  <section class="pie vidrio" id="pie"></section>
+  <div class="series" id="series" role="group" aria-label="Series del partido"></div>
+  <div class="ctl">
+    <button class="vel" id="vel" aria-label="Velocidad">1×</button>
+    <button class="b" id="ant" aria-label="Jugada anterior"><svg class="i" viewBox="0 0 24 24"><path d="M17 6l-7 6 7 6M7 6v12"/></svg></button>
+    <button class="b pp" id="pp" aria-label="Reproducir"></button>
+    <button class="b" id="sig" aria-label="Jugada siguiente"><svg class="i" viewBox="0 0 24 24"><path d="M7 6l7 6-7 6M17 6v12"/></svg></button>
+    <span class="cta num" id="cta"></span>
+  </div>
+  <p class="nota" id="nota"></p>
+</main>
+<script src="campo/datos.js"></script>
+<script src="campo/campo3d.js"></script>
+<script src="anim/animaciones.js"></script>
+<script type="module">
+import { EQ, pasos, deLaApp, donde } from './campo/cuentas.mjs';   // las cuentas de la app, compartidas con series.html
+const $ = (s) => document.querySelector(s);
+const Q = new URLSearchParams(location.search), G = deLaApp() || { jugadas: [], meta: [0, 0] };
+const nom = (id) => (id && G.nombres && G.nombres[id]) || 'alguien', foto = (id) => G.caras && G.caras[id];
+const jug = (id) => (id ? { nombre: nom(id), cara: foto(id) } : null);
+const yd = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} yd`;
+const conv = (j, riv) => (!j.conv ? '' : j.conv[1] ? ` · +${j.conv[0]}${!riv && j.convId ? ` de ${nom(j.convId)}` : ''}` : ` · conversión de ${j.conv[0]} fallida`);
+
+// qué se ve en el campo y qué dice el pie, por jugada
+function escena(p, r) {
+  const j = p.j, k = j.k, i = p.i, lat = 10 + ((i * 7) % 9), meta = !p.primera && p.spot < 25 ? 25 : null, pd = p.cruza ? ' · 1ª y 10' : '';   // la raya amarilla: media cancha, mientras no se haya cruzado
+  // si no se sabe dónde iba el balón (a una jugada anterior le faltaron las yardas), el jugador sale solo, sin avance
+  if (p.lado === 'O' && (!p.sabe || j.yd == null) && ['pase', 'corrida', 'sackr'].includes(k)) return { c: { solo: true, spot: p.sabe ? p.spot : 25, jugador: jug(j.id), lat }, t: k === 'pase' ? `${nom(j.qb)} → ${nom(j.id)}` : k === 'corrida' ? `Corrida de ${nom(j.id)}` : `Sack a ${nom(j.id)}`, s: j.yd != null ? `${yd(j.yd)} · sin posición en el campo` : 'Sin yardas marcadas', caras: [j.qb, j.id].filter(Boolean) };
+  const O = { pase: () => ({ c: { spot: p.spot, yd: j.yd, tipo: 'pase', pasador: jug(j.qb), jugador: jug(j.id), meta, lat }, t: `${nom(j.qb)} → ${nom(j.id)}`, s: `Pase completo · ${yd(j.yd)}${pd}`, caras: [j.qb, j.id] }),
+    corrida: () => ({ c: { spot: p.spot, yd: j.yd, tipo: 'corrida', jugador: jug(j.id), meta, lat }, t: `Corrida de ${nom(j.id)}`, s: yd(j.yd) + pd, caras: [j.id], malo: j.yd < 0 }),
+    sackr: () => ({ c: { spot: p.spot, yd: j.yd, tipo: 'sackr', jugador: jug(j.id), meta, lat }, t: `Sack a ${nom(j.id)}`, s: yd(j.yd), caras: [j.id], malo: true }),
+    incompleto: () => ({ c: { solo: true, los: true, spot: p.spot, jugador: jug(j.qb), lat }, t: j.drop ? `Pase soltado por ${nom(j.id)}` : 'Pase incompleto', s: `Lanzó ${nom(j.qb)}`, caras: [j.qb] }),
+    int: () => ({ c: { solo: true, los: true, spot: p.spot, jugador: jug(j.qb), lat, mal: true }, t: 'Intercepción', s: `Lanzó ${nom(j.qb)} · ${j.en != null ? `lo pararon en ${donde(j.en)}` : `balón para ${r[1]}`}`, caras: [j.qb], malo: true }),
+    td: () => { const largo = p.yd ?? 10, campo = p.sabe ? 50 - p.spot : largo; return { c: { modo: 'td', spot: 0, yd: campo, tipo: j.qb ? 'pase' : 'corrida', pasador: jug(j.qb), jugador: jug(j.id), lat }, t: `¡Touchdown de ${nom(j.id)}!`, s: `${j.qb ? `Pase de ${nom(j.qb)}` : 'Por corrida'} · ${largo} yd${conv(j)}`, caras: j.qb ? [j.qb, j.id] : [j.id], td: true }; },
+    pick6c: () => ({ c: null, t: `Pick 6 de ${r[1]}`, s: `Lanzó ${nom(j.qb)}${conv(j, true)}`, rival: true, malo: true }),
+    safetyc: () => ({ c: null, t: 'Safety en contra', s: `+2 para ${r[1]}`, rival: true, malo: true }) };
+  const def = (txt, bueno) => ({ c: { solo: true, spot: 16 + ((i * 7) % 18), jugador: jug(j.id), lat }, t: txt, s: 'Defensa', caras: [j.id], td: bueno });
+  const D = { bandera: () => def(`Bandera de ${nom(j.id)}`), tapado: () => def(`Pase tapado por ${nom(j.id)}`), sack: () => def(`Sack de ${nom(j.id)}`), presion: () => def(`Presión de ${nom(j.id)}`),
+    intn: () => ({ ...def(`¡Intercepción de ${nom(j.id)}!`, true), ...(j.en != null ? { s: `Lo pararon en ${donde(j.en)}` } : {}) }), pick6: () => ({ ...def(`¡Pick 6 de ${nom(j.id)}!`, true), s: `Defensa${conv(j)}` }), safety: () => ({ ...def(`Safety de ${nom(j.id)}`, true), s: '+2 para Belugas' }),
+    tdr: () => ({ c: null, t: `Touchdown de ${r[1]}`, s: `Defensa${conv(j, true)}`, rival: true, malo: true }) };
+  return (O[k] || D[k] || (() => ({ c: null, t: k, s: '' })))();
+}
+
+// los totales, con las cuentas de juegoDe() de la app (index.html:2272-2301): el TD de pase también es pase completo y recepción, y el
+// TD corriendo es corrida; los intentos son completos + incompletos + intercepciones lanzadas (también el pick 6 en contra)
+function totales(P) {
+  const n = (f) => P.filter((p) => f(p.j)).length, suma = (f) => P.filter((p) => f(p.j)).reduce((a, p) => a + (p.yd || 0), 0);
+  const comp = (j) => j.k === 'pase' || (j.k === 'td' && j.qb), corr = (j) => j.k === 'corrida' || (j.k === 'td' && !j.qb);
+  const rec = {}; P.filter((p) => comp(p.j)).forEach((p) => { rec[p.j.id] = (rec[p.j.id] || 0) + (p.yd || 0); });
+  const mejor = Object.entries(rec).sort((a, b) => b[1] - a[1])[0], band = n((j) => j.k === 'bandera'), ints = n((j) => j.k === 'intn' || j.k === 'pick6');
+  const att = n(comp) + n((j) => ['incompleto', 'int', 'pick6c'].includes(j.k));
+  return [[`${n(comp)} de ${att}`, `pases · ${suma(comp)} yd`], [String(n(corr)), `${n(corr) === 1 ? 'corrida' : 'corridas'} · ${suma(corr)} yd`],
+    [mejor ? nom(mejor[0]) : '–', mejor ? `más yardas · ${mejor[1]} yd` : 'sin recepciones'], [String(band), `${band === 1 ? 'bandera' : 'banderas'} · ${ints} INT`]];
+}
+
+// la misma jugada con el módulo nuevo. Devuelve su promesa, o null si no hay animación nueva para ella (se ve como antes).
+// En defensa la app no guarda dónde iba el balón del rival: el lugar es el mismo de adorno que ya usaba el Resumen.
+function nueva(p, e) {
+  const j = p.j, c = e.c || {}, q = { lat: c.lat, queda: true }, rv = { nombre: RV[1], cara: `archivos/equipos/${G.rival}-256.png`, rival: true };   // ronda 2 del módulo: el logo va entero sobre el color del rival, sin blanco
+  const en = 16 + ((p.i * 7) % 18), tope = (n) => Math.max(1, Math.min(49, n));
+  if (c.solo && p.lado === 'O' && ['pase', 'corrida', 'sackr'].includes(j.k)) return null;   // sin posición en el campo
+  const F = {
+    pase: () => anim.pase({ ...q, de: p.spot, a: p.spot + j.yd, pasador: jug(j.qb), receptor: jug(j.id) }),
+    corrida: () => anim.corrida({ ...q, de: p.spot, a: p.spot + j.yd, jugador: jug(j.id) }),
+    sackr: () => anim.sack({ ...q, ataca: 'nos', de: p.spot, a: p.spot + j.yd, jugador: jug(j.id) }),
+    incompleto: () => anim.incompleto({ ...q, de: p.spot, a: tope(p.spot + 9), pasador: jug(j.qb), ...(j.drop ? { receptor: jug(j.id) } : {}) }),
+    int: () => anim.intercepcion({ ...q, de: p.spot, a: j.en ?? tope(p.spot + 10), pasador: jug(j.qb), interceptor: rv }),
+    pick6c: () => anim.pick6({ ...q, de: p.spot, a: tope(p.spot + 10), pasador: jug(j.qb), interceptor: rv }),
+    td: () => anim.touchdown({ ...q, de: p.sabe ? p.spot : 50 - (p.yd ?? 10), jugador: jug(j.id), ...(j.qb ? { pasador: jug(j.qb) } : {}), estilo: 'confeti' }),
+    safetyc: () => anim.safety({ ...q, ataca: 'nos', jugador: rv }),
+    bandera: () => anim.bandera({ ...q, a: en, jugador: jug(j.id) }),
+    tapado: () => anim.tapado({ ...q, de: tope(en + 7), a: en, pasador: rv, defensor: jug(j.id) }),
+    sack: () => anim.sack({ ...q, de: en, a: tope(en + 4), jugador: jug(j.id) }),
+    intn: () => anim.intercepcion({ ...q, ataca: 'rival', de: tope((j.en ?? en) + 9), a: j.en ?? en, pasador: rv, interceptor: jug(j.id) }),
+    pick6: () => anim.pick6({ ...q, ataca: 'rival', de: tope(en + 9), a: en, pasador: rv, interceptor: jug(j.id), estilo: 'confeti' }),
+    safety: () => anim.safety({ ...q, jugador: jug(j.id) }),
+    tdr: () => anim.touchdown({ ...q, ataca: 'rival', jugador: rv, de: en }),   // con su recorrido (de adorno, como todo lo de defensa): así el círculo del rival se queda en la zona y el campo no queda vacío tras el confeti
+  }[j.k];
+  return F ? F() : null;
+}
+
+// ---------- el reproductor ----------
+// el campo, de ida (1ª mitad) o volteado (2ª mitad: los equipos cambian de lado y Belugas ataca hacia la izquierda)
+function monta(v2) {
+  vol = v2; if (campo) campo.quitar();
+  const c = $('#campo'); c.className = '';
+  if (anim) { anim.quitar(); anim = null; }
+  campo = Campo3D.montar(c, { vista: 'c', arco: 'guiones', dibujo: 'render', base: 'campo/', imagen: G.rival === 'triple-t' ? undefined : `campo/rivales/campo-c-${G.rival}${v2 ? '-2' : ''}.webp`, volteado: v2, nos: 'BELUGAS', rival: RV[1].toUpperCase(), colorRival: RV[2], logoNos: 'archivos/equipos/belugas-256.png', logoRival: `archivos/equipos/${G.rival}-256.png` });
+  if (window.BelugasAnim) { anim = BelugasAnim.montar(c, { vista: CAMPO_VISTAS.c, piezas: 'anim/piezas/', sello: 4, colorNos: '#1d4f8f', colorRival: RV[2], lineas: false }); anim.voltear(v2); }
+}
+let anim = null;
+let RV, P = [], campo, idx = -1, corre = false, vel = 1, turno = 0, t1 = 0, IM = 0, vol = false;   // IM: la primera jugada de la 2ª mitad · vol: el campo ya está volteado
+const VELS = [1, 2, 0.5], ICO = { play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>', pausa: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>' };
+const cara = (id) => `<span class="cara">${foto(id) ? `<img src="${foto(id)}" alt="">` : ''}</span>`;
+const pon = (el, n) => { if (el.textContent !== String(n)) { el.textContent = n; el.classList.remove('sube'); void el.offsetWidth; el.classList.add('sube'); } };
+
+function cargar() {
+  RV = EQ[G.rival] || ['', '', '#1d4f8f']; P = pasos(G); turno++; clearTimeout(t1); corre = false; idx = -1;
+  $('#tel').style.setProperty('--rc', RV[2]); $('#rlogo').src = `archivos/equipos/${G.rival}-256.png`; $('#rnom').textContent = RV[1];
+  const S = []; P.forEach((p) => { (S[p.ns] = S[p.ns] || { lado: p.lado, n: 0, de: p.i }).n++; });
+  IM = G.mitad || P.length;   // el medio tiempo: la jugada en que se tocó la pastilla en Marcar
+  monta(false);
+  $('#series').innerHTML = S.map((s, k) => (s ? `<button class="${s.lado}" data-s="${k}" style="flex:${s.n} 1 0" aria-label="Serie ${k}, ${s.lado === 'O' ? 'ataque' : 'defensa'}"><i></i></button>` : '')).join('');
+  $('#final').classList.remove('ver'); pon($('#mn'), 0); pon($('#me'), 0);
+  $('#sub').textContent = `${P.length} jugadas · ${S.filter(Boolean).length} series`; $('#cta').textContent = `0 de ${P.length}`;
+  $('#pie').className = 'pie vidrio'; $('#pie').innerHTML = `<div class="caras"><span class="cara rival"><img src="archivos/equipos/${G.rival}-256.png" alt=""></span></div><div><b>Belugas ${G.meta[0]}–${G.meta[1]} ${RV[1]}</b><small>Toca reproducir para ver el partido</small></div>`;
+  boton(); barras();
+}
+function barras() {
+  const cur = idx >= 0 ? P[Math.min(idx, P.length - 1)].ns : 0;
+  document.querySelectorAll('#series button').forEach((b) => { const k = +b.dataset.s, de = P.filter((p) => p.ns === k), hechas = de.filter((p) => p.i <= idx).length; b.style.setProperty('--p', hechas / de.length); b.classList.toggle('act', k === cur); });
+}
+const boton = () => { const b = $('#pp'); b.innerHTML = corre ? ICO.pausa : ICO.play; b.setAttribute('aria-label', corre ? 'Pausar' : 'Reproducir'); };
+async function ver(i, animado) {
+  const mio = ++turno; clearTimeout(t1); idx = i; $('#final').classList.remove('ver');
+  const p = P[i], e = escena(p, RV), pie = $('#pie'), dos = i >= IM;
+  pon($('#mn'), p.antes[0]); pon($('#me'), p.antes[1]);
+  // al pasar a la 2ª mitad: el aviso y el campo dando media vuelta, y luego sigue la jugada
+  if (dos !== vol) {
+    if (animado && dos) {
+      pie.className = 'pie vidrio entra'; pie.innerHTML = `<div class="caras"></div><div><b>Medio tiempo</b><small>Cambio de lado: Belugas ataca hacia la izquierda</small></div>`; $('#sub').textContent = 'Medio tiempo'; campo.jugada(null);
+      const esc = $('.esc'); esc.classList.remove('gira'); void esc.offsetWidth; esc.classList.add('gira');
+      await new Promise((ok) => setTimeout(ok, 450 / vel)); if (mio !== turno) return false; monta(dos);
+      await new Promise((ok) => setTimeout(ok, 950 / vel)); if (mio !== turno) return false;
+    } else monta(dos);
+  }
+  $('#sub').textContent = `${IM < P.length ? (dos ? '2ª mitad · ' : '1ª mitad · ') : ''}Serie ${p.ns} · ${p.lado === 'O' ? 'Ataque' : 'Defensa'}${IM < P.length ? '' : ` · ${p.down}ª oportunidad`}`; $('#cta').textContent = `${i + 1} de ${P.length}`;
+  pie.className = `pie vidrio entra${e.td ? ' td' : ''}${e.malo ? ' malo' : ''}`;
+  pie.innerHTML = `<div class="caras">${e.rival ? `<span class="cara rival"><img src="archivos/equipos/${G.rival}-256.png" alt=""></span>` : (e.caras || []).filter(Boolean).map(cara).join('')}</div><div><b>${e.t}</b><small>${e.s}</small></div>`;
+  barras();
+  if (anim) { anim.velocidad = vel; if (!animado) anim.saltar(); }
+  const q = anim && animado ? (campo.jugada(null), nueva(p, e)) : null;
+  if (anim && !q) anim.saltar();   // R1: la jugada que no lanza animación (sin yardas, sin posición) limpia el lienzo: ya no se queda el dibujo de la anterior
+  if (q) await q; else campo.jugada(e.c);
+  if (q) { /* ya se vio con el módulo nuevo */ } else if (animado && e.c) await campo.animar((e.c.solo ? 520 : Math.min(1500, 720 + Math.abs(e.c.yd) * 18)) / vel); else if (animado) await new Promise((ok) => setTimeout(ok, 380 / vel));
+  if (mio !== turno) return false;
+  pon($('#mn'), p.marc[0]); pon($('#me'), p.marc[1]);
+  return true;
+}
+async function sigue() {
+  if (!corre) return;
+  if (idx + 1 >= P.length) { corre = false; boton(); cierre(); return; }
+  if (await ver(idx + 1, true)) t1 = setTimeout(sigue, (P[idx].j.k === 'td' ? 1300 : 760) / vel);
+}
+function cierre() {
+  const f = P[P.length - 1].marc, gana = f[0] > f[1], emp = f[0] === f[1];
+  $('#final').innerHTML = `<h2>${emp ? 'Empate' : gana ? 'Victoria' : 'Derrota'} · ${f[0]}–${f[1]}</h2><div class="tot">${totales(P).map(([b, s]) => `<div><b class="num">${b}</b><small>${s}</small></div>`).join('')}</div><button id="otra">Ver de nuevo</button>`;
+  $('#final').classList.add('ver'); campo.jugada(null); if (anim) anim.salir();
+  $('#sub').textContent = `${G.vivo ? 'Hasta ahora' : 'Final'} · ${P.length} jugadas`;
+  $('#otra').onclick = () => { idx = -1; corre = true; boton(); sigue(); };
+}
+$('#pp').onclick = () => { corre = !corre; boton(); if (corre) { if (idx + 1 >= P.length) idx = -1; sigue(); } else { turno++; clearTimeout(t1); campo.saltar(); if (idx >= 0) { pon($('#mn'), P[idx].marc[0]); pon($('#me'), P[idx].marc[1]); } } };
+const brinca = (i) => { corre = false; boton(); i = Math.max(0, Math.min(P.length - 1, i)); ver(i, true); };
+$('#sig').onclick = () => { if (idx + 1 >= P.length) { turno++; corre = false; boton(); cierre(); } else brinca(idx + 1); };
+$('#ant').onclick = () => brinca(idx - 1);
+$('#vel').onclick = () => { vel = VELS[(VELS.indexOf(vel) + 1) % VELS.length]; $('#vel').textContent = `${vel}×`; $('#tel').style.setProperty('--vel', vel); };
+$('#series').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const p = P.find((x) => x.ns === +b.dataset.s); if (!p) return; const iba = corre; corre = false; ver(p.i, true).then((ok) => { if (ok && iba) { corre = true; boton(); t1 = setTimeout(sigue, 700 / vel); } }); boton(); };
+// R2 (segunda pasada): los dos renglones de la jugada se achican hasta caber, en lugar de cortarse con «…»
+const cabe = (x, min = 9.5) => { let f = parseFloat(getComputedStyle(x).fontSize); while (x.scrollWidth > x.clientWidth + 0.5 && f > min) { f -= 0.5; x.style.fontSize = f + 'px'; } };
+new MutationObserver(() => document.querySelectorAll('#pie b, #pie small').forEach((x) => cabe(x))).observe($('#pie'), { childList: true });
+if (G.jugadas.length) cargar();
+// la flecha: abierta desde las series, regresa a ellas; abierta directo desde la app, se cierra
+$('.cab a').onclick = (e) => { e.preventDefault(); if (Q.get('de') === 'series') history.back(); else parent.c3cierra(); };
+window.resumen = { ver, cierre, brinca, totales, pasos, get P() { return P; }, get campo() { return campo; } };
+if (Q.get('s')) { const p0 = P.find((x) => x.ns === +Q.get('s')); if (p0) { idx = p0.i - 1; corre = true; boton(); sigue(); } }
+</script>
+</body>
+</html>
