@@ -1477,6 +1477,7 @@ test('la conversión fallida: «Entró» o «No entró», por qué no entró y a
   // en la crónica: «Conversión» con el +1 tachado y, debajo, qué pasó
   await toca(pg, 'terminar'); await pg.evaluate(() => { A.juego(JUEGOS[JUEGOS.length - 1].id); pintar(); }); await pg.waitForSelector('#tel .c3-ficha-card'); // eslint-disable-line no-undef
   await pg.evaluate(() => { document.querySelectorAll('#tel .cr-serie').forEach((b) => A.lcron(b.dataset.v)); pintar(); }); // eslint-disable-line no-undef
+  await pg.waitForTimeout(500); // la serie que se acaba de abrir se despliega en 0.28 s
   const t = await texto(pg);
   assert.match(t, /Conversión \+1 Se le cayó a Rodrigo/); assert.match(t, /Conversión \+2 Mal pase/);
   assert.equal(await pg.locator('.cr-tacha').count(), 2);
