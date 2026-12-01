@@ -1,0 +1,35 @@
+/* Campo 3D de Belugas: lo que va encima del render (o del campo dibujado). Lo usan la hoja de la app y el resumen. */
+.c3 { position: relative; width: 100%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.c3.toca { touch-action: none; cursor: pointer; }
+.c3-img, .c3-dib, .c3-suelo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.c3-img, .c3-dib { filter: drop-shadow(0 10px 12px rgba(11,27,51,.2)); }
+.c3-pint { font-family: 'DIN Condensed', 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; fill: #f4f6f2; }
+.c3-suelo { overflow: visible; pointer-events: none; }
+.c3-suelo * { vector-effect: non-scaling-stroke; }
+.c3-los { stroke: #3ba0ff; stroke-width: 3; stroke-linecap: round; }
+.c3-meta { stroke: #ffd60a; stroke-width: 3; stroke-linecap: round; }
+.c3-banda { fill: rgba(255,255,255,.16); } .c3-banda.mal { fill: rgba(229,72,77,.3); }
+/* círculo, tallo, punto y arco son un mismo trazo, sin borde blanco. Ronda 4: del azul de Belugas (el --azul de la app);
+   en una jugada del rival, de su color. Sobre el pasto lleva un halo claro muy fino para que no se pierda */
+.c3 { --c3-trazo: #1d4f8f; --c3-mal: #c92a2a; --c3-halo: drop-shadow(0 1px 1.2px rgba(4,20,10,.35)); }   /* nada de blanco (Iker, 25-nov): el contraste es una sombra oscura suave, como en las animaciones */
+.c3-arco { fill: none; stroke: var(--c3-trazo); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: .1 6.5; filter: var(--c3-halo); }
+/* el arco en tiritas redondeadas en vez de puntos (prueba, ronda 4) */
+.c3.guiones .c3-arco { stroke-dasharray: 5.5 7.5; stroke-width: 2.6; }   /* las tiritas de las animaciones (2.6 de ancho, 5.5 de largo y 7.5 de hueco): el punteado de la hoja y la animación son la misma línea */
+.c3.guiones.finas .c3-arco { stroke-dasharray: 3.5 6; stroke-width: 2.3; }   /* más delgadas y cortitas (Iker, ronda 4) */
+.c3-corre { fill: none; stroke: var(--c3-trazo); stroke-width: 3.2; stroke-linecap: round; filter: var(--c3-halo); } .c3-corre.mal { stroke: var(--c3-mal); }
+/* el punto donde el tallo toca el pasto: chico y sin aro; debajo va su sombra de contacto */
+.c3-punto { fill: var(--c3-trazo); stroke: var(--c3-trazo); stroke-width: 5; stroke-linecap: round; } .c3-punto.mal { fill: var(--c3-mal); stroke: var(--c3-mal); }
+.c3-contacto { fill: url(#c3-sg); }
+.c3-sombra { fill: rgba(0,0,0,.36); }
+.c3-pines { position: absolute; inset: 0; pointer-events: none; }
+.c3-extra { position: absolute; inset: 0; pointer-events: none; }   /* la capa de quien anime encima (api.capa): aquí no se pinta nada */
+/* el círculo de jugador: clavado en su punto del pasto por su tallo */
+.c3-pin { position: absolute; width: 0; height: 0; --d: var(--c3-pin, 34px); --tallo: calc(var(--d) * .45); --k: var(--c3-trazo); transform: scale(var(--ap, 1)); opacity: var(--ap, 1); filter: var(--c3-halo); }
+.c3-pin.mal { --k: var(--c3-mal); } .c3-pin.rival { --k: var(--c3-rival, #c5353e); }
+/* el tallo: delgado, como el de la lámina (Iker, ronda 4) */
+.c3-pin::before { content: ''; position: absolute; left: -.75px; bottom: 0; width: 1.5px; height: calc(var(--tallo) + 1px); background: var(--k); border-radius: 1px; }
+.c3-cara { position: absolute; left: calc(var(--d) / -2); bottom: var(--tallo); width: var(--d); height: var(--d); border-radius: 50%; background: #0b1b33; border: 1.75px solid var(--k); box-shadow: 0 3px 8px rgba(0,0,0,.3);   /* el aro, fino: que se vea la foto (Iker, ronda 4) */ overflow: hidden; display: grid; place-items: center; }
+.c3-cara img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.c3-cara b { font: 800 calc(var(--d) * .34)/1 Inter, system-ui, sans-serif; color: #fff; }
+/* el balón: la hoja de 12 cuadros de Blender. Mira hacia donde va (--giro) y se agranda al subir (--tam). Más chico que antes (Iker, ronda 4) */
+.c3-balon { position: absolute; width: var(--c3-balon, 22px); aspect-ratio: 1; background-repeat: no-repeat; background-size: 1200% 100%; transform: translate(-50%, -50%) rotate(var(--giro, -10deg)) scale(var(--tam, 1)); filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,.35)); }

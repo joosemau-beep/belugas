@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.json': 'application/json' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css','.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain', '.json': 'application/json' };
 
 // URL=https://joosemau-beep.github.io/belugas/ prueba la app publicada; sin URL, la de esta carpeta
 export async function servidor() {
@@ -61,6 +61,8 @@ export async function telefono(url, { nube, clave, nuevo, app, ancho, alto } = {
 export async function toca(pg, a, v) {
   await pg.locator(`#tel [data-a="${a}"]` + (v === undefined ? '' : `[data-v="${v}"]`)).first().click();
   await pg.waitForTimeout(150);
+  // la ✓ de las yardas primero enseña la jugada en el campo y luego guarda (unos 1.5 s)
+  if (a === 'rgok') await pg.waitForFunction(() => !st.cuanto, null, { timeout: 6000 }); // eslint-disable-line no-undef
 }
 export const marcador = async (pg) => (await pg.locator('.mk-marc strong').innerText()).replace(/\s/g, '');
 export const lado = (pg) => pg.locator('.mk-lado .on').innerText();

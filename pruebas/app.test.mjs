@@ -2,7 +2,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { servidor, nubeFalsa, telefono, navegador, toca, marcador, lado, texto, cerrarNavegador } from './apoyo.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { sembrar, juegos } from './partidos.mjs';
 
 const srv = await servidor();
@@ -52,11 +52,11 @@ test('un partido completo: cada jugada, deshacer, recargar, terminar y las cuent
   await vieja({ k: 'parada' }); // «Nos pararon» ya no se marca, pero el de un partido viejo cuenta
   await vieja({ k: 'castigo', v: 'favor' }); await vieja({ k: 'castigo', v: 'contra' });
   await paso('0–0', /Ataque/);
-  await toca(pg, 'res', 'td'); await toca(pg, 'como', 'pase'); await toca(pg, 'quien', 'nico'); await toca(pg, 'sinyd');
+  await toca(pg, 'res', 'td'); await toca(pg, 'quien', 'nico'); await toca(pg, 'sinyd');
   await toca(pg, 'conv', '1-1'); await toca(pg, 'convq', 'rodrigo');
   await paso('7–0', /Defensa/); // el TD pasa el balón
   // defensa
-  await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'pepe'); await toca(pg, 'sinyd');
+  await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'pepe');
   await toca(pg, 'res', 'tapado'); // «Pase tapado» va directo a quién lo tapó
   assert.equal(await pg.locator('#tel [data-a="quien"][data-v="luis"]').count(), 0); // Luis no vino: no sale
   await toca(pg, 'quien', 'mau');
@@ -65,16 +65,19 @@ test('un partido completo: cada jugada, deshacer, recargar, terminar y las cuent
   await toca(pg, 'tdr'); await toca(pg, 'conv', '2-1');
   await paso('7–8', /Ataque/);
   await toca(pg, 'res', 'int');
+  // la intercepción pregunta dónde pararon al que interceptó; con la ✕ ese lugar queda «no se sabe»
+  assert.match(await pg.locator('.hoja h3').innerText(), /¿Dónde lo pararon\?/); await toca(pg, 'sinyd');
+  assert.equal(await pg.evaluate(() => st.partido.jugadas[st.partido.jugadas.length - 1].en), null); // eslint-disable-line no-undef
   await paso('7–8', /Defensa/);
   await toca(pg, 'res', 'pick6'); await toca(pg, 'quien', 'mau'); await toca(pg, 'conv', '0');
   await paso('13–8', /Defensa/); // después del pick 6 ellos vuelven a atacar
   await toca(pg, 'res', 'safety'); await toca(pg, 'quien', 'nico');
   await paso('15–8', /Ataque/);
-  await toca(pg, 'lado', 'O'); await toca(pg, 'mas'); await toca(pg, 'res', 'safetyc');
+  await toca(pg, 'lado', 'O'); await toca(pg, 'res', 'safetyc');
   await paso('15–10', /Defensa/);
   await toca(pg, 'lado', 'O'); // el lado a mano
   await paso('15–10', /Ataque/);
-  await toca(pg, 'lado', 'O'); await toca(pg, 'mas'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0');
+  await toca(pg, 'lado', 'O'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0'); await toca(pg, 'convno', 'incompleto');
   await paso('15–16', /Ataque/);
   // sack a nuestro QB con yardas perdidas, y se deshace
   await toca(pg, 'res', 'sackr'); await pg.locator('.rg-b[data-pm="-1"]').click(); await pg.locator('.rg-b[data-pm="-1"]').click(); await toca(pg, 'rgok');
@@ -144,7 +147,7 @@ test('dos celulares marcan el mismo partido', async () => {
   await toca(a, 'empezar'); await toca(a, 'rival', 'panini');
   for (const id of ['mau', 'nico', 'rodrigo']) await toca(a, 'vantoggle', id);
   await toca(a, 'vanlisto');
-  await toca(a, 'res', 'td'); await toca(a, 'como', 'corrida'); await toca(a, 'quien', 'nico'); await toca(a, 'sinyd'); await toca(a, 'conv', '0');
+  await toca(a, 'res', 'td'); await toca(a, 'lanzover', 'jugada'); await toca(a, 'qb', 'corre'); await toca(a, 'quien', 'nico'); await toca(a, 'sinyd'); await toca(a, 'conv', '0');
   await a.waitForTimeout(1000);
   const b = await telefono(srv.url, { nube, clave });
   await b.waitForSelector('text=desde otro celular');
@@ -167,7 +170,8 @@ const juega = async (pg, rival, ids, jugadas) => { await toca(pg, 'marcar'); awa
 const gid = (pg, rival) => pg.evaluate((r) => JUEGOS.find((g) => !g.solo && g.rival === r).id, rival); // eslint-disable-line no-undef
 const idxDe = (pg, k) => pg.evaluate((k) => st.partido.jugadas.findIndex((j) => j.k === k), k); // eslint-disable-line no-undef
 const fila = (pg, i) => pg.evaluate((i) => { A.fila(i); pintar(); }, i); // eslint-disable-line no-undef
-const td = async (pg, como, quien) => { await toca(pg, 'res', 'td'); await toca(pg, 'como', como); await toca(pg, 'quien', quien); await toca(pg, 'sinyd'); await toca(pg, 'conv', '0'); };
+// el TD entra como de pase del QB; corriendo, «Lanzó · Cambiar» → «Ninguno: fue corrida»
+const td = async (pg, como, quien) => { await toca(pg, 'res', 'td'); if (como === 'corrida') { await toca(pg, 'lanzover', 'jugada'); await toca(pg, 'qb', 'corre'); } await toca(pg, 'quien', quien); await toca(pg, 'sinyd'); await toca(pg, 'conv', '0'); };
 
 test('corregir un partido que ya se jugó (borrar, cambiar, agregar en su lugar, rival y fecha) y eliminar otro', async () => {
   const pg = await telefono(srv.url);
@@ -294,26 +298,27 @@ test('las pantallas: quiénes vinieron, sin rebote, Marcar con guantes, ✓ y �
   assert.equal(await pg.evaluate(() => Math.round(document.querySelector('.hoja').getBoundingClientRect().bottom - document.querySelector('.ops.fijo').getBoundingClientRect().bottom)), 0);
   for (const id of ['mau', 'nico', 'rodrigo']) await toca(pg, 'vantoggle', id);
   await toca(pg, 'vanlisto');
-  // Marcar: las 6 más usadas en botones grandes, cada uno entero de su color y distinto de los demás de su lado, con su glifo al centro
-  // (la C de Iker); sin castigos; el TD y «Más opciones» con el resto; todo cabe sin bajar
+  // Marcar con el acomodo «Pulgar» (Iker, 24-nov): todas las jugadas a la vista, sin «Más opciones». Las dos más usadas, grandes y enteras de su
+  // color (Pase completo e Incompleto, en rojo); los demás, chicos y en vidrio con el ícono de su color; el Touchdown en su franja, hasta abajo; todo cabe sin bajar
   const grandes = () => pg.locator('.mk-grande').evaluateAll((xs) => xs.map((x) => [x.innerText, x.style.getPropertyValue('--c'), !!x.querySelector('.mk-gi svg')]));
   // «Profundo con brillo» (Iker, 17-nov): cada botón en dos tonos de su color, y el blanco se lee al sol (4.5:1 o más) en los dos tonos
   const contrasteMin = () => pg.locator('.mk-grande').evaluateAll((xs) => { const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const lum = (css) => { cv.fillStyle = '#000'; cv.fillStyle = css; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data;
       return [0, 1, 2].map((i) => d[i] / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); };
-    return Math.min(...xs.map((x) => { const cs = getComputedStyle(x).backgroundImage.match(/(oklch|oklab|rgba?|color)\([^)]*\)/g); return cs.length === 2 ? Math.min(...cs.map((c) => 1.05 / (lum(c) + .05))) : 0; })); });
+    const llenos = xs.map((x) => getComputedStyle(x).backgroundImage.match(/(oklch|oklab|rgba?|color)\([^)]*\)/g) || []).filter((cs) => cs.length === 2);   // los de vidrio llevan más capas: su texto es oscuro
+    return llenos.length >= 2 ? Math.min(...llenos.map((cs) => Math.min(...cs.map((c) => 1.05 / (lum(c) + .05))))) : 0; });
   assert.ok(await contrasteMin() >= 4.5);
   const ga = await grandes();
-  assert.deepEqual(ga.map((x) => x[0]), ['Pase completo', 'Corrida', 'Incompleto', 'INT lanzada', 'Sack recibido']); // nombres de un renglón (Iker, 22-nov)
-  assert.deepEqual([new Set(ga.map((x) => x[1])).size, ga.every((x) => x[2])], [5, true]);
-  assert.deepEqual(await pg.locator('.mk-tiras > button').allInnerTexts(), ['Touchdown', 'Más opciones']);
-  assert.ok(Math.min(...await pg.locator('.mk-grande').evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect().height))) >= 98);
-  assert.ok(Math.min(...await pg.locator('.mk-tiras > button').evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect().height))) >= 56);
+  assert.deepEqual(ga.map((x) => x[0]), ['Pase completo', 'Incompleto', 'Corrida', 'INT lanzada', 'Sack recibido', 'Pick 6 en contra', 'Safety en contra']); // nombres de un renglón (Iker, 22-nov)
+  assert.equal(ga.every((x) => x[2]), true);
+  assert.deepEqual([await pg.locator('.mk-td').innerText(), await pg.locator('[data-a="mas"]').count()], ['Touchdown', 0]);
+  assert.ok(Math.min(...await pg.locator('.mk-grande').evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect().height))) >= 80);
+  assert.ok(await pg.locator('.mk-td').evaluate((x) => x.getBoundingClientRect().height) >= 56);
   // el aviso sale arriba como pop-up, sobre el marcador: deja libres QB y Terminar, no toca los botones ni mueve la página, «Deshacer» de 44 o más, y todo sigue sin bajar (Iker, 17-nov)
   assert.deepEqual(await pg.evaluate(() => { const a = document.querySelector('.pant > .pregunta.aviso').getBoundingClientRect(), c = document.querySelector('.mk-cuerpo');
     return [a.top >= document.querySelector('.mbar').getBoundingClientRect().bottom, a.bottom <= document.querySelector('.mk-lado').getBoundingClientRect().top, document.querySelector('.pant > .pregunta.aviso .acc').getBoundingClientRect().height >= 44, c.scrollTop, c.scrollHeight <= c.clientHeight]; }), [true, true, true, 0, true]);
   // guardar una jugada no mueve nada: los botones quedan donde estaban, con el aviso arriba (antes la pantalla se bajaba, Iker 17-nov); luego se deshace
-  const dondeBotones = () => pg.evaluate(() => [document.querySelector('.mk-cuerpo').scrollTop, ...[...document.querySelectorAll('.mk-grande, .mk-tiras > button')].map((x) => Math.round(x.getBoundingClientRect().top))]);
+  const dondeBotones = () => pg.evaluate(() => [document.querySelector('.mk-cuerpo').scrollTop, ...[...document.querySelectorAll('.mk-grande, .mk-td')].map((x) => Math.round(x.getBoundingClientRect().top))]);
   const antes = await dondeBotones();
   await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nico'); await toca(pg, 'sinyd'); await pg.waitForTimeout(400);
   assert.equal(await pg.locator('.pant > .pregunta.aviso [data-a=deshacer]').count(), 1);
@@ -323,16 +328,12 @@ test('las pantallas: quiénes vinieron, sin rebote, Marcar con guantes, ✓ y �
   // el aviso de la jugada se va solo: en Marcar no se queda la tira «Última · Corregir · Deshacer»; todas las jugadas caben sin bajar
   await pg.evaluate(() => { st.toast = null; pintar(); }); // eslint-disable-line no-undef
   assert.deepEqual(await pg.evaluate(() => { const c = document.querySelector('.mk-cuerpo'); return [document.querySelectorAll('.mk-cuerpo .ultima').length, c.scrollHeight <= c.clientHeight]; }), [0, true]);
-  await toca(pg, 'mas');
-  assert.deepEqual(await pg.locator('.hoja .mk-tira').allInnerTexts(), ['Pick 6 en contra', 'Safety en contra']);
-  await pg.locator('.hoja .hb.no').click(); await pg.waitForTimeout(150);
-  assert.equal(await pg.evaluate(() => st.hoja), null); // eslint-disable-line no-undef
   await toca(pg, 'lado', 'D');
   const gd = await grandes();
-  assert.deepEqual(gd.map((x) => x[0]), ['Bandera', 'Pase tapado', 'Sack', 'Intercepción', 'Pick 6', 'Safety']);
+  assert.deepEqual(gd.map((x) => x[0]), ['Bandera', 'Intercepción', 'Pase tapado', 'Sack', 'Pick 6', 'Safety']);
   assert.equal(new Set(gd.map((x) => x[1])).size, 6); // en defensa también, cada uno de su color
   assert.ok(await contrasteMin() >= 4.5);
-  assert.equal(await pg.locator('[data-a="mas"]').count(), 0); // en defensa ya no queda nada para «Más opciones»
+  assert.equal(await pg.locator('[data-a="mas"]').count(), 0); // en defensa tampoco hay «Más opciones»
   assert.equal(await pg.locator('.mk-td.riv').innerText(), 'Touchdown'); // el TD de ellos dice solo «Touchdown»: el lado ya lo dice Defensa (Iker, 17-nov)
   await toca(pg, 'lado', 'O');
   // ¿Quién?: sin «No sé», y la ✕ de arriba no guarda nada; en la regla, la ✓ guarda las yardas ya
@@ -343,15 +344,15 @@ test('las pantallas: quiénes vinieron, sin rebote, Marcar con guantes, ✓ y �
   await pg.locator('.hb.no').click(); await pg.waitForTimeout(150);
   assert.equal(await pg.evaluate(() => st.partido.jugadas.length), 0); // eslint-disable-line no-undef
   await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nico');
-  // yardas: sin regla a la vista, abajo 5, 10, 20 y 30 yd (ponen ese número, no suman ni guardan) y el + y el − afinan; ✕ a la izquierda, el título al centro y ✓ a la derecha, sin texto abajo
+  // yardas en el campo 3D (Iker, 24-nov): abajo +5, +10 y +20, que SUMAN (no guardan), y el + y el − afinan; ✕ a la izquierda, el título al centro y ✓ a la derecha, sin texto abajo
   assert.deepEqual(await pg.locator('.hoja.cuanto .hbar > *').evaluateAll((xs) => xs.map((x) => x.className || x.tagName)), ['hb no', 'H3', 'hb si']);
   assert.equal(await pg.locator('.hoja.cuanto .hbar small, .hoja.cuanto p').count(), 0);
-  assert.deepEqual(await pg.locator('.rg-saltos button').allInnerTexts(), ['5yd', '10yd', '20yd', '30yd']);
+  assert.deepEqual(await pg.locator('.rg-saltos button').allInnerTexts(), ['+5', '+10', '+20']);
   assert.equal(await pg.locator('#rgth').isVisible(), false);
   await pg.locator('[data-salto="10"]').click(); await pg.locator('[data-salto="5"]').click();
   for (let i = 0; i < 3; i++) await pg.locator('.rg-b[data-pm="1"]').click();
-  await pg.locator('.hoja.cuanto .hb.si').click(); await pg.waitForTimeout(150);
-  assert.deepEqual(await pg.evaluate(() => [st.hoja, st.partido.jugadas[0].id, st.partido.jugadas[0].yd]), [null, 'nico', 8]); // eslint-disable-line no-undef
+  await pg.locator('.hoja.cuanto .hb.si').click(); await pg.waitForFunction(() => !st.cuanto); // la ✓ enseña la jugada y luego guarda // eslint-disable-line no-undef
+  assert.deepEqual(await pg.evaluate(() => [st.hoja, st.partido.jugadas[0].id, st.partido.jugadas[0].yd]), [null, 'nico', 18]); // eslint-disable-line no-undef
   // una jugada vieja sin nombre sigue contando y se le pone el jugador al corregirla (en Corregir ya no hay «No sé»)
   await pg.evaluate(() => { const p = st.partido; p.jugadas[0].id = null; rehacer(p); A.fila(0); pintar(); }); // eslint-disable-line no-undef
   assert.match(await texto(pg), /pase a sin nombre/); assert.doesNotMatch(await texto(pg), /No sé/);
@@ -373,7 +374,7 @@ test('las pantallas: quiénes vinieron, sin rebote, Marcar con guantes, ✓ y �
   assert.equal(await pg.locator('.mk-tiras').count(), 1);
   await desliza(300, 120);
   assert.equal(await pg.locator('.mk-pag').getAttribute('style'), '--dx:72px'); // entra desde la derecha, con un resorte
-  assert.match(await texto(pg), /Este partido/i);
+  assert.match(await texto(pg), /Cómo fue el partido/); // «Lo que pasó» es la línea de tiempo (Iker, 25-nov)
   assert.deepEqual(await pg.locator('.mk-puntos button').evaluateAll((xs) => xs.map((x) => x.className)), ['', 'on']);
   await desliza(300, 120); // otra vez a la izquierda: se queda
   assert.equal(await pg.evaluate(() => st.mkVer), 'paso'); // eslint-disable-line no-undef
@@ -395,7 +396,7 @@ test('las pantallas: quiénes vinieron, sin rebote, Marcar con guantes, ✓ y �
   assert.deepEqual(await pg.evaluate(() => [st.mkVer, document.querySelector('.mk-pag').style.transform]), ['marcar', '']); // eslint-disable-line no-undef
   await arrastra([300, 260, 210, 160, 120]); await pg.waitForTimeout(700); // pasa el umbral: sale, entra «Lo que pasó» y las series llegan escalonadas
   assert.deepEqual(await pg.evaluate(() => [st.mkVer, document.querySelector('.mk-pag').hasAttribute('data-entra'), document.querySelector('.mk-puntos i').style.getPropertyValue('--p')]), ['paso', true, '1']); // eslint-disable-line no-undef
-  assert.match(await texto(pg), /Este partido/i);
+  assert.match(await texto(pg), /Cómo fue el partido/); // «Lo que pasó» es la línea de tiempo (Iker, 25-nov)
   await desliza(80, 300);
   assert.equal(await pg.locator('.mk-tiras').count(), 1);
   // Ataque/Defensa: grande, arriba, el lado en que vas marcado; tocar el mismo lado no cambia nada; sin 1ª y 10 en ¿Quién?
@@ -404,9 +405,9 @@ test('las pantallas: quiénes vinieron, sin rebote, Marcar con guantes, ✓ y �
   const cambios = await pg.evaluate(() => st.partido.cambios.length); // eslint-disable-line no-undef
   await toca(pg, 'lado', 'O');
   assert.equal(await pg.evaluate(() => st.partido.cambios.length), cambios); // eslint-disable-line no-undef
-  // sin textos de ayuda: el incompleto solo trae sus opciones (y su ✕)
+  // sin textos de ayuda: el incompleto solo trae su título, sus opciones y su ✕ (el título, de la revisión final del prototipo, B5)
   await toca(pg, 'res', 'incompleto');
-  assert.deepEqual([await pg.locator('.hoja p, .hoja h3').count(), await pg.locator('.hoja .hb.no').count(), await pg.locator('.hoja .op').allInnerTexts()], [0, 1, ['Pase soltado (era atrapable)', 'Mal pase o no atrapable']]);
+  assert.deepEqual([await pg.locator('.hoja p').count(), await pg.locator('.hoja h3').allInnerTexts(), await pg.locator('.hoja .hb.no').count(), await pg.locator('.hoja .op').allInnerTexts()], [0, ['Incompleto'], 1, ['Pase soltado (era atrapable)', 'Mal pase o no atrapable']]);
   await pg.locator('.hb.no').click(); await pg.waitForTimeout(150);
   await toca(pg, 'res', 'pase'); assert.equal(await pg.locator('.hoja .pdt').count(), 0); assert.doesNotMatch(await pg.locator('.hoja').innerText(), /1ª y 10/);
   await pg.locator('.hb.no').click(); await pg.waitForTimeout(150);
@@ -568,22 +569,23 @@ test('la barra es la Waterline: solo íconos, En vivo con el marcador, la gota v
   await pg.context().close();
 });
 
-test('la 1ª y 10 no sale en ninguna pantalla, aunque una jugada vieja la traiga', async () => {
+test('la 1ª y 10 de antes no sale en ninguna pantalla, aunque una jugada vieja la traiga', async () => {
   const pg = await telefono(srv.url);
   await agrega(pg, ['Mau', 'Nico']);
   await toca(pg, 'empezar'); await toca(pg, 'rival', 'kaffies'); await toca(pg, 'vantoggle', 'mau'); await toca(pg, 'vantoggle', 'nico'); await toca(pg, 'vanlisto');
   await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nico'); await toca(pg, 'sinyd');
-  await toca(pg, 'lado', 'D'); await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'mau'); await toca(pg, 'sinyd');
+  await toca(pg, 'lado', 'D'); await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'mau');
   await pg.evaluate(() => { const p = st.partido; p.jugadas.forEach((j) => { j.pd = true; }); rehacer(p); pintar(); }); // eslint-disable-line no-undef
-  const sinPd = async (donde) => assert.doesNotMatch(await pg.evaluate(() => document.querySelector('#tel').textContent), /1ª|primeros? y diez/i, donde);
+  // la de ahora (Iker, 25-nov) solo sale en la línea de tiempo, en la jugada que cruza media cancha; aquí ninguna la cruza
+  const sinPd = async (donde) => assert.doesNotMatch(await pg.evaluate(() => document.querySelector('#tel').textContent), /1ª y 10|primeros? y diez/i, donde);
   await sinPd('Marcar');
   // el mal pase y «Nos pararon» ya no ofrecen las caras de a quién iba / a quién pararon
   await toca(pg, 'lado', 'O'); await toca(pg, 'res', 'incompleto'); await toca(pg, 'inc', 'mal');
   assert.equal(await pg.locator('.pregunta.aviso .cara').count(), 0);
   assert.equal(await pg.locator('[data-a="res"][data-v="parada"]').count(), 0); // «Nos pararon» ya no está en Marcar
   await pg.evaluate(() => { A.mkver('paso'); pintar(); }); await sinPd('Lo que pasó'); // eslint-disable-line no-undef
-  // «Lo que pasó»: las series de ataque con el marino de Belugas y las de defensa con el color del rival (Kaffies)
-  assert.deepEqual(await pg.evaluate(() => ['O', 'D'].map((l) => getComputedStyle(document.querySelector(`.serie .lt.${l}`)).backgroundColor)), ['rgb(13, 35, 71)', await pg.evaluate(() => { const e = document.createElement('i'); e.style.color = `color-mix(in srgb, ${R('kaffies').color} 78%, #000)`; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; })]); // eslint-disable-line no-undef
+  // «Lo que pasó» es la línea de tiempo de las series (Iker, 25-nov), con el color del rival (Kaffies)
+  assert.equal(await pg.evaluate(() => document.querySelector('#tel .ls-tarjeta').style.getPropertyValue('--rc') === R('kaffies').color), true); // eslint-disable-line no-undef
   await pg.evaluate(() => { A.fila(0); pintar(); }); await sinPd('Corregir'); await pg.locator('.hoja .hb.no').click(); await pg.waitForTimeout(150); // eslint-disable-line no-undef
   await toca(pg, 'terminar'); await sinPd('el final');
   for (const v of ['inicio', 'partidos', 'jugadores']) { await toca(pg, 'ir', v); await sinPd(v); }
@@ -635,7 +637,7 @@ test('cómo funciona la app: desde «¿Quién es el QB?» a media partida, sin t
   for (const id of ['mau', 'nico', 'rodrigo']) await toca(pg, 'vantoggle', id);
   await toca(pg, 'vanlisto');
   await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nico'); await toca(pg, 'sinyd');
-  await toca(pg, 'res', 'td'); await toca(pg, 'como', 'corrida'); await toca(pg, 'quien', 'rodrigo'); await toca(pg, 'sinyd'); await toca(pg, 'conv', '0');
+  await toca(pg, 'res', 'td'); await toca(pg, 'lanzover', 'jugada'); await toca(pg, 'qb', 'corre'); await toca(pg, 'quien', 'rodrigo'); await toca(pg, 'sinyd'); await toca(pg, 'conv', '0');
   await pg.waitForFunction(() => !st.toast); // eslint-disable-line no-undef
   await pg.waitForTimeout(1500);
   const nube0 = JSON.stringify(nube.db), antes = await foto(pg);
@@ -656,7 +658,7 @@ test('cómo funciona la app: desde «¿Quién es el QB?» a media partida, sin t
   assert.equal(JSON.stringify(nube.db), nube0);
   assert.equal(await marcador(pg), '6–0');
   // y se sigue marcando como siempre
-  await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'mau'); await toca(pg, 'sinyd'); // después del TD vamos en defensa
+  await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'mau'); // después del TD vamos en defensa
   await pg.waitForFunction(() => !st.toast); // eslint-disable-line no-undef
   await pg.waitForTimeout(1000);
   assert.equal(nube.db[clave + '-vivo'].datos.partido.jugadas.length, 3);
@@ -710,11 +712,13 @@ test('el lado de cada jugador agrupa «¿Quién?» y viaja a la nube y al otro c
   const clave = 'prueba-lado-0123456789abcdef', nube = nubeFalsa(clave, ['Mau', 'Nico', 'Rodrigo', 'Pepe']);
   const a = await telefono(srv.url, { nube, clave });
   await a.waitForFunction(() => PLANTEL.length === 4); // eslint-disable-line no-undef
-  const pon = async (id, v) => { await toca(a, 'ir', 'jugadores'); await toca(a, 'jug', id); await toca(a, 'ladoj', v); };
+  // es un ajuste, no un filtro: va en la pastilla chica «Juega en», que abre una hojita con los tres lados (Iker, 24-nov)
+  const escoge = async (v) => { await toca(a, 'juega'); await a.locator(`.c3-lado-ops button[data-v="${v}"]`).click(); await a.waitForTimeout(150); };
+  const pon = async (id, v) => { await toca(a, 'ir', 'jugadores'); await toca(a, 'jug', id); await escoge(v); };
   await pon('pepe', 'D'); await pon('nico', 'O'); await pon('rodrigo', 'O');
-  assert.equal(await a.locator('.lado .on').innerText(), 'Ataque');
-  await toca(a, 'ladoj', ''); // de regreso a «Los dos»
-  assert.equal(await a.locator('.lado .on').innerText(), 'Los dos');
+  assert.match(await a.locator('.c3-juega').getAttribute('aria-label'), /De qué lado juega: Ataque\./);
+  await escoge(''); // de regreso a «Los dos»
+  assert.match(await a.locator('.c3-juega').getAttribute('aria-label'), /De qué lado juega: Los dos\./);
   await toca(a, 'ir', 'inicio');
   await toca(a, 'empezar'); await toca(a, 'rival', 'panini');
   // «¿Quiénes vinieron hoy?» va por grupos: Ataque, Defensa y Los dos
@@ -725,14 +729,14 @@ test('el lado de cada jugador agrupa «¿Quién?» y viaja a la nube y al otro c
   const quien = () => a.locator('.hoja .lados > *').evaluateAll((xs) => xs.flatMap((x) => (x.tagName === 'H4' ? [x.innerText] : [...x.children].map((y) => y.dataset.v))));
   await toca(a, 'res', 'corrida');
   assert.deepEqual(await quien(), ['ATAQUE', 'nico', 'DEFENSA', 'pepe', 'LOS DOS', 'mau', 'rodrigo']);
-  // cada quien con el color de su lado: Ataque en azul (Nico), Defensa en el color del rival (Pepe, Panini), Los dos sin color (Mau y Rodrigo, que regresó); las fotos sin aro
-  assert.deepEqual(await a.locator('.hoja .lados .pj').evaluateAll((xs) => xs.map((x) => [x.dataset.v, getComputedStyle(x).backgroundImage !== 'none', getComputedStyle(x.querySelector('.foto')).boxShadow !== 'none'])),
-    [['nico', true, false], ['pepe', true, false], ['mau', false, false], ['rodrigo', false, false]]);
+  // cada quien con el color de su lado: Ataque en azul (Nico), Defensa en el color del rival (Pepe, Panini), Los dos con el vidrio de la hoja, sin color (Mau y Rodrigo, que regresó); las fotos sin aro
+  assert.deepEqual(await a.locator('.hoja .lados .pj').evaluateAll((xs) => xs.map((x) => { const b = getComputedStyle(x).backgroundImage; return [x.dataset.v, /90, 174, 255/.test(b) ? 'azul' : /color\(srgb 0\.85/.test(b) ? 'rival' : /255, 255, 255/.test(b) ? 'vidrio' : b, getComputedStyle(x.querySelector('.foto')).boxShadow !== 'none']; })),
+    [['nico', 'azul', false], ['pepe', 'rival', false], ['mau', 'vidrio', false], ['rodrigo', 'vidrio', false]]);
   assert.equal(await a.locator('.hoja .lados').evaluate((x) => x.style.getPropertyValue('--rc')), await a.evaluate(() => R('panini').color)); // eslint-disable-line no-undef
   await toca(a, 'quien', 'nico'); await toca(a, 'sinyd');
   await toca(a, 'lado', 'D'); await toca(a, 'res', 'bandera');
   assert.deepEqual(await quien(), ['DEFENSA', 'pepe', 'ATAQUE', 'nico', 'LOS DOS', 'mau', 'rodrigo']);
-  await toca(a, 'quien', 'pepe'); await toca(a, 'sinyd');
+  await toca(a, 'quien', 'pepe'); // la bandera en defensa ya no pide yardas (Iker, 24-nov)
   // Corregir la corrida (de ataque): también por grupos, Ataque primero
   await a.evaluate(() => { A.fila(st.partido.jugadas.findIndex((j) => j.k === 'corrida')); pintar(); }); // eslint-disable-line no-undef
   assert.deepEqual(await quien(), ['ATAQUE', 'nico', 'DEFENSA', 'pepe', 'LOS DOS', 'mau', 'rodrigo']);
@@ -777,7 +781,7 @@ test('las métricas: corrida corregida a TD, partidos que vino y quién es QB', 
   assert.doesNotMatch(await texto(pg), /No jugó|no vino/);
   // 3. Nico lanzó un pase pero es receptor: su línea y su «Lo mío» van de recepciones
   await toca(pg, 'ir', 'jugadores');
-  assert.match(await texto(pg), /Nico 3 rec · 1\/1 pases/);
+  assert.match(await texto(pg), /Nico 3 recepciones · 1 de 1 pases/); // sin abreviaturas, como en la ficha del partido (Iker, 29-nov)
   await toca(pg, 'jug', 'nico');
   assert.match(await pg.locator('.ce').first().innerText(), /Recepciones/i);
   await toca(pg, 'ir', 'jugadores'); await toca(pg, 'jug', 'mau');
@@ -903,7 +907,7 @@ test('lo que ya no se marca no se ofrece (presión al QB, jugada detenida), pero
     await fila(pg, await idxDe(pg, 'pase')); await toca(pg, 'cqp');
     const ops = await pg.locator('.hoja .op').allInnerTexts();
     assert.ok(ops.includes('Corrida') && !ops.includes('Jugada detenida'), ops.join(', '));
-    await toca(pg, 'cerrar');
+    await pg.locator('.hoja .hb.no').click(); await pg.waitForTimeout(150);
   });
   assert.deepEqual(pg.errores, []);
   await pg.context().close();
@@ -918,9 +922,10 @@ test('El partido en 4 números y Mi partido, con lo que se toca (8 partidos)', a
   const pg = await telefono(srv.url); await sembrar(pg);
   await pg.evaluate(() => { A.juego('g6'); pintar(); }); // eslint-disable-line no-undef
   const t = await texto(pg);
-  // las anotaciones con la regla de textos: «Pase de Mau · 12 yd», «Corrida · 20 yd», el rival con su nombre corto
-  assert.match(t, /TD de Iker Pase de Mau · 12 yd \+1 de Nicolás 7–0/); assert.match(t, /TD de Rodrigo Corrida · 20 yd 13–8/); assert.match(t, /TD de Panini \+2/);
-  assert.match(t, /SERIES CON TD 2 de 5 temporada 56% SERIES PARADAS 4 de 5 temporada 52% EL BALÓN 0 temporada −3 COMPLETOS 5 de 9 temporada 67%/);
+  // en lugar de Anotaciones, la crónica serie por serie (la E final, Iker 29-nov): el título y cómo fue; el touchdown dice solo cómo fue
+  assert.match(t, /TD de Iker Pase de Mau 7–\s?0/); assert.match(t, /TD de Panini 5 jugadas/); assert.match(t, /TD de Rodrigo Corrida 13–\s?8/);
+  // El balón dice cuántos se robaron y cuántos se perdieron en el partido; la temporada sigue en su etiqueta
+  assert.match(t, /SERIES CON TD 2 de 5 temporada 56% SERIES PARADAS 4 de 5 temporada 52% EL BALÓN 0 2 robados · 2 perdidos COMPLETOS 5 de 9 temporada 67%/);
   assert.doesNotMatch(t, /Ver todos los números|Jugadas exitosas|Touchdowns/);
   // tocar un cuadro: se selecciona, los demás se atenúan y sale su etiqueta con el enlace
   const cuadros = pg.locator('.g4 button'); assert.equal(await cuadros.count(), 4);
@@ -1060,7 +1065,7 @@ test('nada pegado en los widgets: el texto lejos del borde de la tarjeta y dentr
     const out = [], rect = (n) => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()].filter((q) => q.width > 1); };
     for (const c of document.querySelectorAll('#tel .card')) { const cb = c.getBoundingClientRect(), w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
       for (let n; (n = w.nextNode());) { if (!n.data.trim()) continue; const el = n.parentElement, t = n.data.trim().slice(0, 22);
-        if (el.closest('details:not([open]) > :not(summary)') || el.classList.contains('corta')) continue; // lo plegado no se ve; .corta se recorta con puntos suspensivos
+        if (el.closest('details:not([open]) > :not(summary), [aria-hidden="true"]') || el.classList.contains('corta')) continue; // lo plegado no se ve (también las jugadas de la crónica); .corta se recorta con puntos suspensivos
         for (const q of rect(n)) { if (q.left < cb.left + 8 || q.right > cb.right - 8) out.push(`«${t}» pegado al borde de la tarjeta`);
           const b = el.closest('button'); if (b && !b.classList.contains('col')) { const bb = b.getBoundingClientRect(); if (q.left < bb.left - 1 || q.right > bb.right + 1 || q.top < bb.top - 1 || q.bottom > bb.bottom + 1) out.push(`«${t}» fuera de su botón`); } } } }
     for (const g of document.querySelectorAll('#tel [data-grupo]')) { const fs = [...g.querySelectorAll(':scope > .pp, :scope > .rvf')].map((r) => r.querySelector('.foto, .rlogo').getBoundingClientRect()); /* la primera foto de cada renglón: Conexiones del partido lleva dos en pila */ for (let i = 1; i < fs.length; i++) if (fs[i].top - fs[i - 1].bottom < 12) out.push(`fotos a ${Math.round(fs[i].top - fs[i - 1].bottom)} px en ${g.parentElement.className}`); }
@@ -1074,7 +1079,7 @@ test('nada pegado en los widgets: el texto lejos del borde de la tarjeta y dentr
   assert.deepEqual(await ve(() => { st.met = 'defensa'; pintar(); document.querySelector('.pp[data-sel]').click(); }), [], 'Métricas · Defensa'); // eslint-disable-line no-undef
   assert.deepEqual(await ve(() => { st.met = 'qb'; pintar(); document.querySelector('.partida .b1').click(); }), [], 'Métricas · QB'); // eslint-disable-line no-undef
   assert.deepEqual(await ve(() => { st.pant = 'jugadores'; A.jug('nicolas'); pintar(); document.querySelector('.w[data-w=conex] .pp[data-sel]').click(); }), [], 'ficha de Nicolás'); // eslint-disable-line no-undef
-  assert.deepEqual(await ve(() => { A.juego('g6'); pintar(); document.querySelectorAll('.g4 button')[2].click(); }), [], 'ficha del partido'); // eslint-disable-line no-undef
+  assert.deepEqual(await ve(() => { A.juego('g6'); pintar(); A.lcron(document.querySelector('.cr-serie').dataset.v); pintar(); document.querySelectorAll('.g4 button')[2].click(); }), [], 'ficha del partido'); // con la primera serie de la crónica abierta // eslint-disable-line no-undef
   assert.deepEqual(await ve(() => { A.jugp('iker'); pintar(); }), [], 'Iker en el partido'); // eslint-disable-line no-undef
   // la etiqueta abre en el flujo, debajo de lo tocado: no tapa nada y no se corta en las orillas
   await pg.evaluate(() => { st.pant = 'jugadores'; A.jug('nicolas'); pintar(); document.querySelector('.w[data-w=conex] .pp[data-sel]').click(); }); // eslint-disable-line no-undef
@@ -1154,15 +1159,20 @@ test('la etiqueta de lo tocado nunca queda bajo la barra de pestañas ni fuera d
 });
 // 2. en Anotaciones los marcadores de dos cifras del lado del rival se partían en dos renglones («15–» / «10»: una caja de 44 px para un texto de 18 px); ahora cada
 // marcador va en un renglón, al ancho de su texto, y las cifras hermanas de un mismo renglón a la misma altura; sin bisel
-test('los marcadores de Anotaciones van en un renglón, también los del rival, y sin bisel', async () => {
+test('los marcadores de la crónica del partido van en un renglón, también los del rival', async () => {
   for (const w of [390, 375]) {
     const pg = await telefono(srv.url, { ancho: w, alto: 844 }); await sembrar(pg);
     await pg.evaluate(() => { A.juego('g6'); pintar(); }); // vs Panini: 22–15 y 22–17 del lado de Panini // eslint-disable-line no-undef
-    assert.match(await texto(pg), /22–15 Pick 6 de Panini/);
-    const m = await pg.locator('.an2 .mc').evaluateAll((xs) => xs.map((x) => { const r = document.createRange(); r.selectNodeContents(x); const cs = getComputedStyle(x);
-      return [x.textContent, [...r.getClientRects()].filter((q) => q.width > 1).map((q) => Math.round(q.top)).filter((v, i, a) => a.indexOf(v) === i).length, Math.round(x.getBoundingClientRect().height), cs.boxShadow]; }));
-    assert.ok(m.length >= 7);
-    for (const [t, lineas, alto, sombra] of m) { assert.equal(lineas, 1, `${w}: «${t}» en ${lineas} renglones`); assert.equal(alto, m[0][2], `${w}: «${t}» de ${alto} px`); assert.equal(sombra, 'none', t); }
+    // la crónica enseña 8 series y «Ver las N series» para las demás
+    assert.match(await texto(pg), /Ver las \d+ series/); await toca(pg, 'lvertodo');
+    assert.match(await texto(pg), /Pick 6 de Panini/); assert.match(await texto(pg), /Final · Belugas 22–17 Panini/);
+    const m = await pg.locator('.cr-serie .ls-marc').evaluateAll((xs) => xs.map((x) => { const r = document.createRange(); r.selectNodeContents(x); const cs = getComputedStyle(x);
+      const tops = [...r.getClientRects()].filter((q) => q.width > 1).map((q) => q.top).sort((a, b) => a - b);   // la cifra del que anotó va en itálica y más grande: 2 px más arriba, en el mismo renglón
+      return [x.textContent, tops.filter((t, i) => !i || t - tops[i - 1] > 6).length, Math.round(x.getBoundingClientRect().height), cs.boxShadow, x.classList.contains('ls-igual')]; }));
+    assert.ok(m.length >= 10);
+    assert.ok(m.some((x) => x[0] === '22–15') && m.some((x) => x[0] === '22–17'), JSON.stringify(m));
+    const alto = m.find((x) => !x[4])[2];
+    for (const [t, lineas, h, , igual] of m) { assert.equal(lineas, 1, `${w}: «${t}» en ${lineas} renglones`); if (!igual) assert.equal(h, alto, `${w}: «${t}» de ${h} px`); } // la E final lleva luz arriba en la pastilla de quien anotó
     assert.deepEqual(pg.errores, []);
     await pg.context().close();
   }
@@ -1175,13 +1185,13 @@ test('el aviso de la jugada guardada cabe en su renglón con las yardas y la con
     const pg = await telefono(srv.url, app ? { app: { ancho: w, pantalla: h } } : { ancho: w, alto: h }); await sembrar(pg);
     await toca(pg, 'empezar'); await toca(pg, 'rival', 'kaffies'); for (const id of ['mau', 'nicolas', 'rodrigo', 'juancho']) await toca(pg, 'vantoggle', id); await toca(pg, 'vanlisto');
     const aviso = () => pg.locator('.pant > .pregunta.aviso .txt').evaluate((e) => [e.innerText.replace(/\s+/g, ' '), e.scrollWidth <= e.clientWidth + 1]);
-    // TD de pase de 10 yd con conversión de 1 buena de Rodrigo: el aviso trae las yardas y el +1 enteros
-    await toca(pg, 'res', 'td'); await toca(pg, 'como', 'pase'); await toca(pg, 'quien', 'nicolas'); await salto(pg, 10); await toca(pg, 'rgok'); await toca(pg, 'conv', '1-1'); await toca(pg, 'convq', 'rodrigo');
+    // TD de pase con conversión de 1 buena de Rodrigo: el aviso trae las yardas y el +1 enteros. El TD ya sabe sus yardas (de la 5 a la zona: 45) y se guarda con la ✓
+    await toca(pg, 'res', 'td'); await toca(pg, 'quien', 'nicolas'); await toca(pg, 'rgok'); await toca(pg, 'conv', '1-1'); await toca(pg, 'convq', 'rodrigo');
     let [t, cabe] = await aviso();
-    assert.ok(cabe && /^TD de Nicolás · 10 yd · \+1/.test(t), `${w}: «${t}» ${cabe ? 'cabe' : 'no cabe'}`);
-    // safety en contra y pick 6 en contra (Más opciones): lo mismo
-    await toca(pg, 'lado', 'O'); await toca(pg, 'mas'); await toca(pg, 'res', 'safetyc'); [t, cabe] = await aviso(); assert.ok(cabe && /^Safety en contra/.test(t), `${w}: «${t}» ${cabe ? 'cabe' : 'no cabe'}`);
-    await toca(pg, 'lado', 'O'); await toca(pg, 'mas'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0'); [t, cabe] = await aviso(); assert.ok(cabe && /^Pick 6 de KAF · \+1 fallida/.test(t), `${w}: «${t}» ${cabe ? 'cabe' : 'no cabe'}`);
+    assert.ok(cabe && /^TD de Nicolás · 45 yd · \+1/.test(t), `${w}: «${t}» ${cabe ? 'cabe' : 'no cabe'}`);
+    // safety en contra y pick 6 en contra: lo mismo
+    await toca(pg, 'lado', 'O'); await toca(pg, 'res', 'safetyc'); [t, cabe] = await aviso(); assert.ok(cabe && /^Safety en contra/.test(t), `${w}: «${t}» ${cabe ? 'cabe' : 'no cabe'}`);
+    await toca(pg, 'lado', 'O'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0'); await toca(pg, 'convno', 'incompleto'); [t, cabe] = await aviso(); assert.ok(cabe && /^Pick 6 de KAF · \+1 fallida/.test(t), `${w}: «${t}» ${cabe ? 'cabe' : 'no cabe'}`);
     // con sitio, el aviso dice todo: en iPad (el aviso mide 255 px) sigue sin caber el texto entero, pero la jugada corta sí lleva a quién atrapó
     await toca(pg, 'res', 'corrida'); await toca(pg, 'quien', 'rodrigo'); await salto(pg, 5); await toca(pg, 'rgok'); [t, cabe] = await aviso(); assert.deepEqual([t, cabe], ['Corrida de Rodrigo · +5 yd', true]);
     assert.deepEqual(pg.errores, []);
@@ -1194,7 +1204,7 @@ test('«Última» en Lo que pasó se lee entera en un renglón, con Corregir y D
   for (const [w, h, app] of [[390, 844, 0], [375, 667, 0], [820, 1180, 1]]) {
     const pg = await telefono(srv.url, app ? { app: { ancho: w, pantalla: h } } : { ancho: w, alto: h }); await sembrar(pg);
     await toca(pg, 'empezar'); await toca(pg, 'rival', 'kaffies'); for (const id of ['mau', 'nicolas', 'rodrigo', 'juancho']) await toca(pg, 'vantoggle', id); await toca(pg, 'vanlisto');
-    await toca(pg, 'mas'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0'); await toca(pg, 'mkver', 'paso');
+    await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0'); await toca(pg, 'convno', 'incompleto'); await toca(pg, 'mkver', 'paso');
     const m = await pg.locator('.ultima').evaluate((u) => { const t = u.querySelector('.txt'), b = u.querySelector('b').getBoundingClientRect(), bt = [...u.querySelectorAll('button')].map((x) => x.getBoundingClientRect());
       return [t.innerText.replace(/\s+/g, ' '), t.scrollWidth <= t.clientWidth + 1, b.right <= innerWidth - 16, bt.every((r) => r.top >= t.getBoundingClientRect().bottom - 1), bt.map((r) => r.height >= 44).every(Boolean)]; });
     assert.deepEqual(m, ['Última: pick 6 de KAF · +1 fallida', true, true, true, true], `${w} × ${h}`);
@@ -1209,18 +1219,23 @@ test('Jugadores en 375 y las listas de jugadas del Final y de Lo que pasó no se
   for (const [w, h] of [[375, 667], [390, 844]]) {
     const pg = await telefono(srv.url, { ancho: w, alto: h }); await sembrar(pg);
     await toca(pg, 'ir', 'jugadores');
-    assert.match(await texto(pg), /Mau 44\/65 pases · 731 yd 71.1/);
+    assert.match(await texto(pg), /Mau 44 de 65 pases · 731 yd 71.1/);
     assert.deepEqual(await fuera(pg, '#tel .corta'), [], `${w}: Jugadores`);
     // un partido con jugadas largas: TD de pase con conversión atrapada, pick 6 en contra con conversión fallida
     await toca(pg, 'ir', 'inicio'); await toca(pg, 'empezar'); await toca(pg, 'rival', 'kaffies'); for (const id of ['mau', 'nicolas', 'rodrigo', 'juancho']) await toca(pg, 'vantoggle', id); await toca(pg, 'vanlisto');
-    await toca(pg, 'res', 'td'); await toca(pg, 'como', 'pase'); await toca(pg, 'quien', 'nicolas'); await salto(pg, 10); await toca(pg, 'rgok'); await toca(pg, 'conv', '1-1'); await toca(pg, 'convq', 'rodrigo');
-    await toca(pg, 'lado', 'O'); await toca(pg, 'mas'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0');
-    await toca(pg, 'mkver', 'paso'); await pg.evaluate(() => { seriesDe(st.partido.jugadas).forEach((x) => { st.abre[`${st.partido.id}:${x.ns}`] = true; }); pintar(); }); // todas las series abiertas // eslint-disable-line no-undef
-    const filas = () => pg.locator('.jfila .txt').evaluateAll((xs) => xs.map((e) => [e.innerText.trim(), e.scrollWidth <= e.clientWidth + 1]));
-    let f = await filas(); assert.ok(f.length >= 2 && f.every((x) => x[1]), `${w}: Lo que pasó ${JSON.stringify(f)}`);
-    assert.ok(f.some(([t]) => /^TD de Nicolás · 10 yd · \+1/.test(t)) && f.some(([t]) => /^pick 6 de KAF · \+1 fallida/.test(t)), JSON.stringify(f));
+    await toca(pg, 'res', 'td'); await toca(pg, 'quien', 'nicolas'); await toca(pg, 'rgok'); await toca(pg, 'conv', '1-1'); await toca(pg, 'convq', 'rodrigo');
+    await toca(pg, 'lado', 'O'); await toca(pg, 'res', 'pick6c'); await toca(pg, 'conv', '1-0'); await toca(pg, 'convno', 'incompleto');
+    // «Lo que pasó» es la línea de tiempo: cada serie y sus jugadas en un renglón; lo que no cabe se achica en lugar de cortarse con «…»
+    await toca(pg, 'mkver', 'paso'); await pg.waitForSelector('#tel .ls-tarjeta');
+    const filas = async () => { const r = []; for (const ns of await pg.locator('#tel .ls-serie').evaluateAll((xs) => xs.map((x) => x.dataset.v))) {
+      if (await pg.locator(`#tel .ls-serie[data-v="${ns}"]`).getAttribute('aria-expanded') !== 'true') await toca(pg, 'lserie', ns);
+      r.push(...await pg.locator('#tel .ls-serie b, #tel .ls-serie small, #tel .ls-jugadas li span').evaluateAll((xs) => xs.map((e) => [e.innerText.trim(), e.scrollWidth <= e.clientWidth + 1]))); } return r; };
+    let f = await filas(); assert.ok(f.length >= 4 && f.every((x) => x[1]), `${w}: Lo que pasó ${JSON.stringify(f)}`);
+    assert.ok(f.some(([t]) => /^Touchdown de Nicolás$/.test(t)) && f.some(([t]) => /^Pick 6 en contra$/.test(t)), JSON.stringify(f));
+    // al terminar, los dos botones del partido: «Cómo fue el partido» y «Verlo en el campo»
     await toca(pg, 'terminar');
-    f = await filas(); assert.ok(f.length >= 2 && f.every((x) => x[1]), `${w}: Final ${JSON.stringify(f)}`);
+    f = await pg.locator('#tel .c3-vias b, #tel .c3-vias small').evaluateAll((xs) => xs.map((e) => [e.innerText.trim(), e.scrollWidth <= e.clientWidth + 1]));
+    assert.deepEqual(f, [['Cómo fue el partido', true], ['Serie por serie', true], ['Verlo en el campo', true], ['Jugada por jugada', true]], `${w}: Final`);
     assert.deepEqual(await fuera(pg, '#tel .corta'), [], `${w}: Final`);
     assert.deepEqual(pg.errores, []);
     await pg.context().close();
@@ -1235,9 +1250,8 @@ test('botones de Marcar, podio, héroe e íconos planos: sin bisel, sin sombra i
   const planos = (l, todo) => { assert.ok(l.length, 'nada que medir'); for (const [c, s, b] of l) { assert.ok(!/inset/.test(s), `${c}: ${s}`); if (todo) { assert.equal(s, 'none', c); assert.equal(b, 'none', `${c}::before`); } } };
   planos(await sombras('.escalon'), true); planos(await sombras('.heroe.hoy, .btn-blanco'));
   await toca(pg, 'empezar'); for (const id of ['mau', 'nicolas', 'rodrigo', 'juancho']) await toca(pg, 'vantoggle', id); await toca(pg, 'vanlisto');
-  planos(await sombras('.mk-grande, .mk-td, .ic.relleno'), true); planos(await sombras('.mcab'));
-  await toca(pg, 'lado', 'D'); planos(await sombras('.mk-grande, .mk-td'), true);
-  await toca(pg, 'lado', 'O'); await toca(pg, 'mas'); planos(await sombras('.hoja .mk-tira, .hoja .ic.relleno'), true);
+  // los botones de Marcar ya no entran en esta regla: en el acomodo «Pulgar» (Iker, 24-nov) van en vidrio, con su luz arriba
+  planos(await sombras('.mcab'));
   assert.deepEqual(pg.errores, []);
   await pg.context().close();
 });
@@ -1275,7 +1289,7 @@ test('Los mejores de Defensa dicen cada cosa: «6 banderas · 2 tapados · 1 INT
 // 9. textos que se apartaban de la regla de textos (2.1): «Yd por recepción» (la forma corta es «Yd/recepción», igual en todos lados), «MEJOR · LOB» con el código
 // de tres letras en la tira (va «Lugar · Promedio · Mejor» y el rival del mejor partido en «Más»), «Me la lanzó José · TD» («Pase de José · TD»), «robó 2 · perdió 2»
 // en los 4 números (el cuadro compara con la temporada y los robados y perdidos van en la etiqueta), «Mejores · yd de ataque» y «Mejores · defensa» con palabras
-test('los textos de los widgets siguen la regla: Yd/recepción, Lugar · Promedio · Mejor, Pase de José · TD, temporada en El balón, Los mejores · yardas', async () => {
+test('los textos de los widgets siguen la regla: Yd/recepción, Lugar · Promedio · Mejor, Pase de José · TD, robados y perdidos en El balón, Los mejores · yardas', async () => {
   const pg = await telefono(srv.url); await sembrar(pg);
   await abreJug(pg, 'nicolas'); await abreMas(pg);
   let t = await texto(pg);
@@ -1289,7 +1303,7 @@ test('los textos de los widgets siguen la regla: Yd/recepción, Lugar · Promedi
   await toca(pg, 'met', 'ataque'); assert.match(await texto(pg), /LOS MEJORES · YARDAS 1 Nicolás 283 yd/);
   await toca(pg, 'met', 'defensa'); assert.match(await texto(pg), /LOS MEJORES · JUGADAS 1 Ian 9 jugadas/);
   await pg.evaluate(() => { A.juego('g6'); pintar(); }); // eslint-disable-line no-undef
-  assert.match(await texto(pg), /EL BALÓN 0 temporada −3 COMPLETOS 5 de 9/);
+  assert.match(await texto(pg), /EL BALÓN 0 2 robados · 2 perdidos COMPLETOS 5 de 9/);
   await pg.locator('.g4 button').nth(2).click(); await pg.waitForTimeout(100);
   assert.equal(await tip(pg), 'El balón 0 2 robados · 2 perdidos · temporada −3 Ver El balón ›');
   assert.deepEqual(pg.errores, []);
@@ -1374,4 +1388,128 @@ test('Ajustes › Exportar temporada baja un .json con las jugadas de belugas.ce
   assert.equal(await pg.evaluate(() => localStorage.getItem('belugas.cel')), antes); // solo lee
   assert.deepEqual(pg.errores, []);
   await pg.context().close();
+});
+
+// ====== el campo 3D al marcar y lo que Iker decidió del 24 al 29-nov (prototipo de data/belugas-campo-conos, «Belugas completa») ======
+const empieza = async (pg, rival = 'kaffies') => { await toca(pg, 'empezar'); await toca(pg, 'rival', rival); for (const id of ['mau', 'nicolas', 'rodrigo', 'juancho']) await toca(pg, 'vantoggle', id); await toca(pg, 'vanlisto'); };
+const ultima = (pg) => pg.evaluate(() => { const js = st.partido.jugadas; return js[js.length - 1]; }); // eslint-disable-line no-undef
+
+test('el campo 3D: solo la ✓ guarda, los saltos suman, el Touchdown ya sabe sus yardas y la bandera de defensa no las pide', async () => {
+  const pg = await telefono(srv.url); await sembrar(pg); await empieza(pg);
+  await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nicolas');
+  // la hoja «¿Hasta dónde llegó?» es el campo 3D (Campo L), con − / + y +5, +10, +20 que suman
+  assert.equal(await pg.locator('.hoja h3').innerText(), '¿Hasta dónde llegó?');
+  assert.equal(await pg.locator('#c3campo img.c3-img').evaluate((i) => /campo\/rivales\/campo-c-kaffies\.webp$/.test(i.getAttribute('src'))), true);
+  assert.deepEqual(await pg.locator('.c3h [data-salto]').allInnerTexts(), ['+5', '+10', '+20']);
+  await salto(pg, 10); await salto(pg, 5); await pg.locator('.rg-b[data-pm="1"]').click(); await pg.waitForTimeout(150);
+  assert.deepEqual(await pg.evaluate(() => [st.cuanto.yd, st.partido.jugadas[0].yd ?? null]), [16, null]); // eslint-disable-line no-undef
+  await toca(pg, 'rgok'); assert.equal((await ultima(pg)).yd, 16);
+  // el Touchdown: sin «¿Cómo fue?»; de la 21 a la zona son 29 yd, ya puestas, y se guarda con la ✓
+  await toca(pg, 'res', 'td'); assert.equal(await pg.locator('.hoja h3').innerText(), '¿Quién anotó?'); await toca(pg, 'quien', 'rodrigo');
+  assert.deepEqual([await pg.locator('.hoja h3').innerText(), await pg.locator('.c3h.solo-ver').count()], ['TD desde nuestra 21', 1]);
+  await toca(pg, 'rgok'); assert.deepEqual([(await ultima(pg)).k, (await ultima(pg)).yd, (await ultima(pg)).qb], ['td', 29, 'mau']);
+  await toca(pg, 'conv', '0');
+  // en defensa la bandera se guarda al escoger quién la quitó
+  await toca(pg, 'res', 'bandera'); await toca(pg, 'quien', 'juancho');
+  assert.deepEqual([await pg.evaluate(() => st.hoja), (await ultima(pg)).k, (await ultima(pg)).yd ?? null], [null, 'bandera', null]); // eslint-disable-line no-undef
+  assert.deepEqual(pg.errores, []);
+  await pg.context().close();
+});
+
+test('la intercepción guarda dónde lo pararon y de ahí arranca la serie; la 1ª y 10 se gana al cruzar media cancha', async () => {
+  const pg = await telefono(srv.url); await sembrar(pg); await empieza(pg);
+  // INT lanzada: «¿Dónde lo pararon?» con un solo punto; lo pararon en nuestra 30 (la yarda 30 desde nuestra zona: su 20)
+  await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nicolas'); await salto(pg, 10); await toca(pg, 'rgok');
+  await toca(pg, 'res', 'int'); assert.equal(await pg.locator('.hoja h3').innerText(), '¿Dónde lo pararon?');
+  await salto(pg, 5); await toca(pg, 'rgok'); assert.equal((await ultima(pg)).en, 30);
+  assert.match(await pg.evaluate(() => textoDe(st.partido.jugadas[1])), /· en su 20$/); // eslint-disable-line no-undef
+  // su serie arranca ahí; la defensa intercepta y lo paran en nuestra 20: nuestra serie arranca en la 20
+  await toca(pg, 'res', 'intn'); await toca(pg, 'quien', 'juancho'); assert.equal(await pg.locator('.hoja h3').innerText(), '¿Dónde lo pararon?');
+  await pg.locator('.rg-b[data-pm="-1"]').click(); for (let i = 0; i < 4; i++) await pg.locator('.rg-b[data-pm="-1"]').click(); await toca(pg, 'rgok');
+  assert.equal((await ultima(pg)).en, 20);
+  // un pase de +2 no llega a media cancha (sigue la 2ª); uno de +5 la cruza: la siguiente es 1ª y ya no hay raya amarilla
+  await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nicolas'); await pg.locator('.rg-b[data-pm="1"]').click(); await pg.locator('.rg-b[data-pm="1"]').click(); await toca(pg, 'rgok');
+  await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'rodrigo'); await salto(pg, 5); await toca(pg, 'rgok');
+  const js = await pg.evaluate(() => st.partido.jugadas.slice(-2).map((j) => [j.antes.spot, j.antes.down, !!j.cruza])); // eslint-disable-line no-undef
+  assert.deepEqual(js, [[20, 1, false], [22, 2, true]]);
+  assert.equal(await pg.evaluate(() => [st.partido.down, st.partido.primera].join()), '1,true'); // eslint-disable-line no-undef
+  // en «Lo que pasó» la jugada dice «1ª y 10» y la intercepción dice dónde lo pararon
+  await toca(pg, 'mkver', 'paso'); await pg.waitForSelector('#tel .ls-tarjeta');
+  assert.match(await texto(pg), /Pase de Mau a Rodrigo · 1ª y 10 \+5 yd/);
+  assert.deepEqual(pg.errores, []);
+  await pg.context().close();
+});
+
+test('el medio tiempo: la pastilla pasa a la 2ª mitad, voltea el campo y viaja con el partido', async () => {
+  const pg = await telefono(srv.url); await sembrar(pg); await empieza(pg);
+  await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nicolas'); await salto(pg, 5); await toca(pg, 'rgok');
+  assert.equal(await pg.locator('.c3-mitad').innerText(), '1ª mitad');
+  await toca(pg, 'mitad'); assert.match(await pg.locator('.c3-medio').innerText(), /Medio tiempo\s+Belugas ataca hacia la izquierda/);
+  assert.equal(await pg.locator('.c3-mitad').innerText(), '2ª mitad');
+  assert.deepEqual(await pg.evaluate(() => [st.partido.mitad, st.partido.mitadT > 0, !!aEnviar(st.partido).mitadT]), [2, true, true]); // eslint-disable-line no-undef
+  await pg.waitForTimeout(2500);
+  // la hoja de la 2ª mitad pinta el campo volteado (zonas cambiadas)
+  await toca(pg, 'res', 'corrida'); await toca(pg, 'quien', 'rodrigo');
+  assert.equal(await pg.locator('#c3campo img.c3-img').evaluate((i) => /campo-c-kaffies-2\.webp$/.test(i.getAttribute('src'))), true);
+  await salto(pg, 5); await toca(pg, 'rgok');
+  // la línea de tiempo pone el medio tiempo en la jugada donde se tocó la pastilla
+  await toca(pg, 'mkver', 'paso'); await pg.waitForSelector('#tel .ls-tarjeta'); assert.match(await texto(pg), /1ª Pase de Mau a Nicolás \+5 yd MEDIO TIEMPO 2ª Corrida de Rodrigo/);
+  assert.deepEqual(pg.errores, []);
+  await pg.context().close();
+});
+
+test('la conversión fallida: «Entró» o «No entró», por qué no entró y a quién solo cuando hace falta; la crónica lo cuenta', async () => {
+  const pg = await telefono(srv.url); await sembrar(pg); await empieza(pg);
+  await toca(pg, 'res', 'td'); await toca(pg, 'quien', 'nicolas'); await toca(pg, 'rgok');
+  assert.deepEqual(await pg.locator('.hoja .convf .cf').evaluateAll((xs) => xs.map((x) => x.innerText.replace(/\s+/g, ' '))), ['+1 Entró No entró', '+2 Entró No entró']);
+  assert.equal(await pg.locator('.hoja .c3-saltar').innerText(), 'No se intentó');
+  // nuestra de 1 fallida: «Se le cayó» pregunta a quién
+  await toca(pg, 'conv', '1-0'); assert.equal(await pg.locator('.hoja h3').innerText(), '¿Por qué no entró?');
+  assert.deepEqual(await pg.locator('.hoja .c3-convno3 .op').allInnerTexts(), ['Se le cayó', 'Mal pase', 'Intercepción', 'Le quitaron la bandera']);
+  await toca(pg, 'convno', 'cayo'); assert.equal(await pg.locator('.hoja h3').innerText(), '¿A quién se le cayó?'); await toca(pg, 'convnoq', 'rodrigo');
+  assert.deepEqual(await pg.evaluate(() => { const j = st.partido.jugadas[0]; return [j.conv, j.convNo, j.convNoId]; }), [[1, 0], 'cayo', 'rodrigo']); // eslint-disable-line no-undef
+  // la del rival: de 2, mal pase, sin preguntar a quién
+  await toca(pg, 'tdr'); await toca(pg, 'conv', '2-0');
+  assert.deepEqual(await pg.locator('.hoja .c3-convno3 .op').allInnerTexts(), ['Mal pase', 'Pase tapado', 'Intercepción', 'Le quitamos la bandera']);
+  await toca(pg, 'convno', 'incompleto'); assert.equal(await pg.evaluate(() => st.hoja), null); // eslint-disable-line no-undef
+  // los campos nuevos viajan con el partido
+  assert.deepEqual(await pg.evaluate(() => aEnviar(st.partido).jugadas.map((j) => [j.convNo ?? null, j.convNoId ?? null])), [['cayo', 'rodrigo'], ['incompleto', null]]); // eslint-disable-line no-undef
+  // en la crónica: «Conversión» con el +1 tachado y, debajo, qué pasó
+  await toca(pg, 'terminar'); await pg.evaluate(() => { A.juego(JUEGOS[JUEGOS.length - 1].id); pintar(); }); await pg.waitForSelector('#tel .c3-ficha-card'); // eslint-disable-line no-undef
+  await pg.evaluate(() => { document.querySelectorAll('#tel .cr-serie').forEach((b) => A.lcron(b.dataset.v)); pintar(); }); // eslint-disable-line no-undef
+  await pg.waitForTimeout(500); // la serie que se acaba de abrir se despliega en 0.28 s
+  const t = await texto(pg);
+  assert.match(t, /Conversión \+1 Se le cayó a Rodrigo/); assert.match(t, /Conversión \+2 Mal pase/);
+  assert.equal(await pg.locator('.cr-tacha').count(), 2);
+  assert.deepEqual(pg.errores, []);
+  await pg.context().close();
+});
+
+test('«Cómo fue el partido» y «Verlo en el campo» abren con el partido de la app, sus nombres y caras, sin partidos de ejemplo', async () => {
+  const pg = await telefono(srv.url); await sembrar(pg); await empieza(pg);
+  await toca(pg, 'res', 'pase'); await toca(pg, 'quien', 'nicolas'); await salto(pg, 10); await toca(pg, 'rgok');
+  await toca(pg, 'res', 'td'); await toca(pg, 'quien', 'rodrigo'); await toca(pg, 'rgok'); await toca(pg, 'conv', '1-1'); await toca(pg, 'convq', 'juancho');
+  await toca(pg, 'terminar');
+  // la línea de tiempo, encima de la app
+  await toca(pg, 'lineat'); const fs = pg.frameLocator('.c3-pagina iframe');
+  await fs.locator('.serie').first().waitFor();
+  assert.match(await fs.locator('#linea').innerText(), /TD de Rodrigo[\s\S]*Final · Belugas 7–0 Kaffies/);
+  assert.equal(await fs.locator('.cara img').first().getAttribute('src'), 'archivos/jugadores/rodrigo.jpg');
+  assert.equal(await pg.evaluate(() => JSON.parse(localStorage.getItem('belugas.hoy')).nombres.juancho), 'Juancho');
+  await fs.locator('.cab a').click(); assert.equal(await pg.locator('.c3-pagina').count(), 0);
+  // el Resumen: el marcador del partido y la jugada en el campo
+  await toca(pg, 'campoan'); const fr = pg.frameLocator('.c3-pagina iframe');
+  await fr.locator('#pie b').waitFor(); assert.match(await fr.locator('#pie b').innerText(), /Belugas 7–0 Kaffies/);
+  await fr.locator('#sig').click(); await pg.waitForTimeout(400); assert.match(await fr.locator('#pie').innerText(), /Nicolás/);
+  assert.equal(await fr.locator('#partido, #an').count(), 0); // sin lista de partidos ni botón del prototipo
+  await fr.locator('.cab a').click(); assert.equal(await pg.locator('.c3-pagina').count(), 0);
+  assert.deepEqual(pg.errores, []);
+  await pg.context().close();
+});
+
+test('sin señal: lo nuevo (campo, animaciones, línea de tiempo y Resumen) está en la lista del service worker y existe', () => {
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const FIJOS = new Function(sw.match(/const EQUIPOS[\s\S]*?\];\nconst FIJOS[\s\S]*?\];/)[0] + '; return FIJOS;')();
+  for (const f of ['series.html', 'resumen.html', 'campo/campo3d.js', 'campo/cuentas.mjs', 'campo/campo-c-1200.webp', 'campo/rivales/campo-c-kaffies-2.webp', 'anim/animaciones.js', 'anim/piezas/confeti.webp']) assert.ok(FIJOS.includes(f), f);
+  for (const f of FIJOS.filter((x) => x !== './')) assert.ok(existsSync(new URL('../' + f, import.meta.url)), `falta ${f}`);
 });
